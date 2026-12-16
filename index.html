@@ -6,9 +6,6 @@
 <title>Rootline family-origin summary</title>
 <meta name="description" content="A simple family-origin list from places you know about your parents and grandparents. Optional family notes and DNA report details stay separate.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232f4bd1'/%3E%3Cpath d='M16 26V15M16 15C16 9 10 9 7 5M16 15c0-6 6-6 9-10' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round'/%3E%3Ccircle cx='7' cy='5' r='2.5' fill='white'/%3E%3Ccircle cx='25' cy='5' r='2.5' fill='white'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 /* One narrow column keeps family-origin entries readable on phones. */
 :root{
@@ -20,8 +17,8 @@
   --accent:#2f4bd1;
   --accent-ink:#ffffff;
   --soft:#e3e8fb;
-  --font-display:"Bricolage Grotesque","Helvetica Neue",Arial,sans-serif;
-  --font-body:"DM Sans","Helvetica Neue",Arial,sans-serif;
+  --font-display:"Avenir Next",Avenir,"Segoe UI",sans-serif;
+  --font-body:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
   color-scheme:light;
 }
 @media (prefers-color-scheme: dark){
@@ -64,6 +61,11 @@ p{margin:0}
 .parent-choice>strong{font-family:var(--font-display)}
 select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 10px;min-width:0}
 select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.fact-details[open]{display:flex;flex-direction:column;gap:10px}
+.fact-details label{display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:14px}
+.fact-details input,.fact-details textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 10px}
+.fact-details input:focus-visible,.fact-details textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.fact-details textarea{resize:vertical;min-height:64px}
 .nav{display:flex;justify-content:space-between;gap:12px;margin-top:4px}
 button{font:inherit;font-weight:700;border-radius:10px;padding:12px 20px;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
@@ -98,6 +100,33 @@ details p{margin-top:8px}
 .parent-notes textarea{resize:vertical;min-height:64px}
 .parent-context{display:flex;flex-direction:column;gap:6px;background:var(--bg);border-radius:10px;padding:14px}
 .parent-context h3{font-weight:700}
+.app-tools{margin-bottom:14px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--card)}
+.app-tools>summary{padding:10px 0}
+.tool-panel{display:flex;flex-direction:column;gap:12px;padding:0 0 12px}
+.tool-actions{display:flex;flex-wrap:wrap;gap:8px}
+.tool-actions button,.tool-actions label{font-size:14px}
+.tool-status{min-height:1.5em}
+.backup-tools,.research-tools{border-top:1px solid var(--line);padding-top:8px}
+.backup-tools[open],.research-tools[open]{display:flex;flex-direction:column;gap:8px}
+.backup-tools input[type=file]{font:inherit;font-size:14px;max-width:100%}
+.print-privacy{display:flex;align-items:flex-start;gap:8px;font-size:14px;color:var(--muted)}
+.print-privacy input{width:18px;height:18px;accent-color:var(--accent);flex:none}
+.interview-print-only{display:none}
+.dna-reports{display:flex;flex-direction:column;gap:10px}
+.dna-report{border:1px solid var(--line);border-radius:10px;padding:12px}
+.dna-report-preview{margin-top:8px}
+.dna-comparison{display:flex;flex-direction:column;gap:10px}
+.dna-comparison-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.dna-comparison-card{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--bg);break-inside:avoid}
+.dna-comparison-card h4{margin:0 0 6px;font-family:var(--font-display);font-size:16px;color:var(--ink)}
+.dna-comparison-card ul{margin:8px 0;padding-left:22px}
+.large-text body{font-size:20px}
+.large-text .small,.large-text .hint,.large-text .notice{font-size:1em}
+.large-text button,.large-text select,.large-text input,.large-text textarea{font-size:1.1em}
+:root.high-contrast{
+  --bg:#fff;--card:#fff;--ink:#000;--muted:#222;--line:#555;
+  --accent:#0039a6;--accent-ink:#fff;--soft:#e6eeff;color-scheme:light;
+}
 .print-only{display:none}
 .dna-report{display:flex;flex-direction:column;gap:12px;margin-top:10px}
 .dna-report label{display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:14px}
@@ -112,12 +141,18 @@ details p{margin-top:8px}
   @page{margin:18mm}
   body{background:#fff;color:#111;font-size:12pt}
   main{max-width:none;margin:0;padding:0}
-  .brand,.actions,#copied,details{display:none!important}
+  .brand,.actions,#copied,details,.app-tools,.print-privacy{display:none!important}
   .card{border:0;border-radius:0;padding:0;gap:12px}
   .parent-context,.callout{background:#fff;border:1px solid #bbb;break-inside:avoid}
   .row{break-inside:avoid}
   .small,.hint{color:#333}
   .print-only{display:block}
+  #app.hide-private-print .parent-context,#app.hide-private-print .print-only{display:none!important}
+  #app.print-interview-mode>*:not(.interview-print-only){display:none!important}
+  #app.print-interview-mode .interview-print-only{display:block!important}
+  .interview-print-only h1{font-size:24pt;margin-bottom:16pt}
+  .interview-print-only li{margin:12pt 0}
+  .interview-print-only .answer-space{border-bottom:1px solid #777;height:30pt;margin-top:8pt}
 }
 </style>
 </head>
@@ -208,17 +243,60 @@ const CONTEXT_FIELDS = [
   {id:'customs',label:'Family customs or traditions',placeholder:'Optional notes about family traditions'},
   {id:'traits',label:'Looks or traits people notice',placeholder:'Optional notes; these do not change the family list'}
 ];
+const PLACE_KINDS = [
+  {value:'family-origin',label:'Family came from'},
+  {value:'birthplace',label:'Was born in'},
+  {value:'grew-up',label:'Grew up in'},
+  {value:'lived',label:'Lived in'}
+];
+const FAMILY_LINKS = [
+  {value:'biological',label:'Birth / biological family'},
+  {value:'adoptive',label:'Adoptive family'},
+  {value:'step',label:'Step-family'},
+  {value:'raised-by',label:'Raised by this person'},
+  {value:'other',label:'Another family connection'},
+  {value:'unspecified',label:'Not sure / not stated'}
+];
+const EVIDENCE_LEVELS = [
+  {value:'not-checked',label:'Not checked yet'},
+  {value:'family-story',label:'Family story'},
+  {value:'one-record',label:'One record'},
+  {value:'several-records',label:'More than one record'}
+];
 const STEPS = [{k:'intro'},{k:'grand'},{k:'result'}];
 
 /* ---------- State ---------- */
 let step = 0;
+const emptyFamilyFact = () => ({
+  place:'', kind:'', year:'', alternate:'', evidence:'not-checked', source:'', conflict:'', changeNote:''
+});
+const emptyFamilyFacts = () => ({
+  parents:[emptyFamilyFact(),emptyFamilyFact()],
+  grandparents:[emptyFamilyFact(),emptyFamilyFact(),emptyFamilyFact(),emptyFamilyFact()],
+  extraFamily:[]
+});
+const emptyFamilyLinks = () => ({
+  parents:['unspecified','unspecified'],
+  grandparents:['unspecified','unspecified','unspecified','unspecified'],
+  extraFamily:[]
+});
+const emptyDNAReport = () => ({provider:'',date:'',estimates:[],open:false});
 const S = {
   grand:[[-1,-1],[-1,-1],[-1,-1],[-1,-1]],
   parents:[[-1,-1],[-1,-1]],
   parentNotes:['',''],
   grandNotes:['','','',''],
+  familyFacts:emptyFamilyFacts(),
+  familyLinks:emptyFamilyLinks(),
+  extraFamilyMembers:[],
   contextNotes:{languages:'',customs:'',traits:''},
-  dnaReport:{provider:'',date:'',estimates:[],open:false},
+  largeText:false,
+  highContrast:false,
+  toolsOpen:false,
+  hidePrivatePrint:true,
+  backupMessage:'',
+  researchCountry:'',
+  dnaReports:[emptyDNAReport()],
 };
 const EVIDENCE = {type:null, summary:'', dna:[], gedcomPeople:[], gedcomFamilies:[], personId:'', proposals:null};
 
@@ -333,6 +411,19 @@ function applyGedcomReview(){
   if(selects.length !== 4) return;
   selects.forEach((select,index)=>{
     S.grand[index] = [Number(select.value),-1];
+    const place = EVIDENCE.proposals?.[index]?.place?.trim();
+    if(place){
+      const fact = S.familyFacts.grandparents[index];
+      if(!fact.place){
+        fact.place = place;
+      }else if(fact.place.toLowerCase()!==place.toLowerCase()){
+        const conflict = `Family tree file says: ${place}`;
+        if(!fact.conflict.includes(conflict)) fact.conflict = [fact.conflict,conflict].filter(Boolean).join('\n');
+      }
+      if(!fact.kind) fact.kind = 'birthplace';
+      const source = 'Family tree file; original record not checked';
+      if(!fact.source.includes(source)) fact.source = [fact.source,source].filter(Boolean).join('; ');
+    }
   });
   EVIDENCE.summary = 'You checked and added the suggested places. A birthplace may differ from where someone grew up or where their family came from.';
   EVIDENCE.proposals = null;
@@ -375,6 +466,7 @@ function compute(){
   const sources = new Map(R.map(key=>[key,new Set()]));
   let knownParents = 0;
   let knownGrandparents = 0;
+  let knownOtherFamily = 0;
   for(let parent=0;parent<2;parent++){
     const parentRegions = selectedRegionKeys(S.parents[parent],PARENT_ORIGINS);
     if(parentRegions.length) knownParents++;
@@ -386,16 +478,319 @@ function compute(){
       grandparentRegions.forEach(key=>sources.get(key).add(GRAND_LABELS[index]));
     }
   }
+  S.extraFamilyMembers.forEach((member,index)=>{
+    const regions = selectedRegionKeys(member.selections,PARENT_ORIGINS);
+    if(regions.length) knownOtherFamily++;
+    const label = member.role.trim() || `Family member ${index+1}`;
+    regions.forEach(key=>sources.get(key).add(label));
+  });
   const origins = R
     .map(key=>({key,sources:[...sources.get(key)]}))
     .filter(origin=>origin.sources.length);
-  return {origins,knownParents,knownGrandparents};
+  return {origins,knownParents,knownGrandparents,knownOtherFamily};
 }
 
 /* ---------- Rendering ---------- */
 const app = document.getElementById('app');
 const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
 const escAttr = s => esc(s).replace(/"/g,'&quot;');
+
+function familyFactHTML(group,index){
+  const fact = S.familyFacts[group][index];
+  const linkType = S.familyLinks[group][index];
+  const id = `${group}-${index}`;
+  const kindOptions = PLACE_KINDS.map(option=>
+    `<option value="${option.value}" ${fact.kind===option.value?'selected':''}>${option.label}</option>`
+  ).join('');
+  const linkOptions = FAMILY_LINKS.map(option=>
+    `<option value="${option.value}" ${linkType===option.value?'selected':''}>${option.label}</option>`
+  ).join('');
+  const evidenceOptions = EVIDENCE_LEVELS.map(option=>
+    `<option value="${option.value}" ${fact.evidence===option.value?'selected':''}>${option.label}</option>`
+  ).join('');
+  const mapHref = fact.place.trim()
+    ? `https://www.openstreetmap.org/search?query=${encodeURIComponent(fact.place.trim())}`
+    : '#';
+  return `<details class="fact-details">
+    <summary>More details (optional)</summary>
+    <label for="fact-place-${id}">Place as written or remembered
+      <input id="fact-place-${id}" data-fact-group="${group}" data-fact-index="${index}" data-fact-field="place" type="text" maxlength="2000" value="${escAttr(fact.place)}" placeholder="Town, region or country" autocomplete="off"></label>
+    <p class="small">We keep this wording as entered. It does not change the broader place choice above.</p>
+    <label for="fact-kind-${id}">What does this place mean?
+      <select id="fact-kind-${id}" data-fact-group="${group}" data-fact-index="${index}" data-fact-field="kind">
+        <option value="">Choose if you know</option>${kindOptions}</select></label>
+    <label for="fact-year-${id}">When? (optional)
+      <input id="fact-year-${id}" data-fact-group="${group}" data-fact-index="${index}" data-fact-field="year" type="text" maxlength="2000" value="${escAttr(fact.year)}" placeholder="For example, 1890 or before 1947" autocomplete="off"></label>
+    <label for="fact-alternate-${id}">Another spelling or older place name (optional)
+      <input id="fact-alternate-${id}" data-fact-group="${group}" data-fact-index="${index}" data-fact-field="alternate" type="text" maxlength="2000" value="${escAttr(fact.alternate)}" autocomplete="off"></label>
+    <label for="fact-evidence-${id}">What supports this detail?
+      <select id="fact-evidence-${id}" data-fact-group="${group}" data-fact-index="${index}" data-fact-field="evidence">${evidenceOptions}</select></label>
+    <label for="fact-source-${id}">Where did you learn this? (optional)
+      <input id="fact-source-${id}" data-fact-group="${group}" data-fact-index="${index}" data-fact-field="source" type="text" maxlength="2000" value="${escAttr(fact.source)}" placeholder="For example, a birth record or a family story" autocomplete="off"></label>
+    <label for="fact-conflict-${id}">Do different records say different things? (optional)
+      <textarea id="fact-conflict-${id}" data-fact-group="${group}" data-fact-index="${index}" data-fact-field="conflict" maxlength="2000" rows="2" placeholder="Keep both versions here; Rootline won’t choose one">${esc(fact.conflict)}</textarea></label>
+    <label for="fact-change-${id}">What changed, or what should be checked later? (optional)
+      <textarea id="fact-change-${id}" data-fact-group="${group}" data-fact-index="${index}" data-fact-field="changeNote" maxlength="2000" rows="2" placeholder="Add a note about a correction or a question">${esc(fact.changeNote)}</textarea></label>
+    <label for="family-link-${id}">How is this person part of the family? (optional)
+      <select id="family-link-${id}" data-family-link-group="${group}" data-family-link-index="${index}">${linkOptions}</select></label>
+    <p class="small">Checking the map sends the place name you typed to OpenStreetMap.</p>
+    <a data-place-map="${id}" href="${escAttr(mapHref)}" ${fact.place.trim()?'':'hidden'} target="_blank" rel="noopener">Check this place on a map</a>
+  </details>`;
+}
+function updatePlaceMapLink(group,index,place){
+  const link = app.querySelector(`[data-place-map="${group}-${index}"]`);
+  if(!link) return;
+  const query = place.trim();
+  link.hidden = !query;
+  link.href = query ? `https://www.openstreetmap.org/search?query=${encodeURIComponent(query)}` : '#';
+}
+function familyFactDetails(fact,linkType){
+  const details = [];
+  if(fact.place.trim()) details.push(`Place as written: ${fact.place.trim()}`);
+  const kind = PLACE_KINDS.find(option=>option.value===fact.kind);
+  if(kind) details.push(kind.label);
+  if(fact.year.trim()) details.push(`When: ${fact.year.trim()}`);
+  if(fact.alternate.trim()) details.push(`Other or older name: ${fact.alternate.trim()}`);
+  const evidence = EVIDENCE_LEVELS.find(option=>option.value===fact.evidence);
+  if(evidence && fact.evidence!=='not-checked') details.push(evidence.label);
+  if(fact.source.trim()) details.push(`Source: ${fact.source.trim()}`);
+  if(fact.conflict.trim()) details.push(`Different records: ${fact.conflict.trim()}`);
+  if(fact.changeNote.trim()) details.push(`Correction or follow-up: ${fact.changeNote.trim()}`);
+  const familyLink = FAMILY_LINKS.find(option=>option.value===linkType);
+  if(familyLink && linkType!=='unspecified') details.push(`Family connection: ${familyLink.label}`);
+  return details;
+}
+function familyEntryData(){
+  const entries = [
+    ...[0,1].map(index=>({
+      label:`Parent ${index+1}`,
+      selections:S.parents[index],
+      options:PARENT_ORIGINS,
+      note:S.parentNotes[index],
+      fact:S.familyFacts.parents[index],
+      linkType:S.familyLinks.parents[index]
+    })),
+    ...GRAND_LABELS.map((label,index)=>({
+      label,
+      selections:S.grand[index],
+      options:GRAND,
+      note:S.grandNotes[index],
+      fact:S.familyFacts.grandparents[index],
+      linkType:S.familyLinks.grandparents[index]
+    })),
+    ...S.extraFamilyMembers.map((member,index)=>({
+      label:member.role.trim() || `Family member ${index+1}`,
+      selections:member.selections,
+      options:PARENT_ORIGINS,
+      note:'',
+      fact:S.familyFacts.extraFamily[index],
+      linkType:S.familyLinks.extraFamily[index],
+      include:member.role.trim()
+    }))
+  ];
+  return entries.filter(entry=>
+    entry.include ||
+    entry.selections.some(index=>index>=0) ||
+    entry.note.trim() ||
+    familyFactDetails(entry.fact,entry.linkType).length
+  );
+}
+function familyEntryText(entry){
+  const parts = entry.selections
+    .filter(index=>Number.isInteger(index)&&index>=0&&index<entry.options.length)
+    .map(index=>entry.options[index].l);
+  if(entry.note.trim()) parts.push(`Note: ${entry.note.trim()}`);
+  parts.push(...familyFactDetails(entry.fact,entry.linkType));
+  return `${entry.label}: ${parts.length?parts.join('; '):'No place recorded yet'}`;
+}
+function appToolsHTML(){
+  return `<details class="app-tools" ${S.toolsOpen||S.backupMessage?'open':''}>
+    <summary>Reading, display and privacy tools</summary>
+    <div class="tool-panel">
+      <div class="tool-actions">
+        <button type="button" data-accessibility="largeText" aria-pressed="${S.largeText}">${S.largeText?'Use regular text':'Use larger text'}</button>
+        <button type="button" data-accessibility="highContrast" aria-pressed="${S.highContrast}">${S.highContrast?'Turn off high contrast':'Use high contrast'}</button>
+        <button type="button" id="read-current-page">Read this page aloud</button>
+        <button type="button" id="stop-reading">Stop reading</button>
+        <button type="button" id="print-interview">Print family interview questions</button>
+      </div>
+      <p class="small tool-status" id="read-status" role="status"></p>
+      <details class="backup-tools" ${S.backupMessage?'open':''}>
+        <summary>Save or load a private backup</summary>
+        <p class="small">This file contains the places, notes and DNA reports you entered. It is saved only when you choose the button; Rootline does not upload it. Keep the downloaded file private.</p>
+        <p class="small">Loading a backup replaces the answers currently in this page.</p>
+        <button type="button" id="download-backup">Save a private backup</button>
+        <label for="backup-file">Load a Rootline backup
+          <input id="backup-file" type="file" accept=".json,application/json"></label>
+        <p class="small tool-status" id="backup-status" role="status">${esc(S.backupMessage)}</p>
+      </details>
+      <details class="research-tools">
+        <summary>Find records for a country</summary>
+        <label for="research-country">Country or place to research
+          <input id="research-country" data-research-country type="text" maxlength="100" value="${escAttr(S.researchCountry)}" placeholder="For example, India or Japan" autocomplete="off"></label>
+        <a id="record-search-link" ${S.researchCountry.trim()?`href="https://www.google.com/search?q=${escAttr(encodeURIComponent(`site:familysearch.org/en/wiki/ ${S.researchCountry.trim()} genealogy records`))}"`:''} ${S.researchCountry.trim()?'':'hidden'} target="_blank" rel="noopener">Search the web for FamilySearch record guides</a>
+        <p class="small">Clicking the link sends the place name to Google. The search looks for FamilySearch record guides; check original records before trusting a family detail.</p>
+      </details>
+    </div>
+  </details>`;
+}
+function interviewSheetHTML(){
+  return `<section class="interview-print-only" aria-hidden="true">
+    <h1>Family story questions</h1>
+    <p>Ask only what feels comfortable. It is fine to leave a question blank.</p>
+    <ol>
+      <li>What places do you remember our family living in?<div class="answer-space"></div></li>
+      <li>Where were our parents, grandparents or other relatives born?<div class="answer-space"></div></li>
+      <li>Do you know another spelling or an older name for those places?<div class="answer-space"></div></li>
+      <li>Which family story, photo or record tells us this?<div class="answer-space"></div></li>
+      <li>Do any records or relatives tell a different version?<div class="answer-space"></div></li>
+      <li>Who else might know more, and what should we ask them?<div class="answer-space"></div></li>
+    </ol>
+  </section>`;
+}
+function backupPayload(){
+  return {
+    format:'rootline-family-backup',
+    version:1,
+    savedAt:new Date().toISOString(),
+    data:{
+      grand:S.grand.map(row=>[...row]),
+      parents:S.parents.map(row=>[...row]),
+      parentNotes:[...S.parentNotes],
+      grandNotes:[...S.grandNotes],
+      familyFacts:{
+        parents:S.familyFacts.parents.map(fact=>({...fact})),
+        grandparents:S.familyFacts.grandparents.map(fact=>({...fact})),
+        extraFamily:S.familyFacts.extraFamily.map(fact=>({...fact}))
+      },
+      familyLinks:{
+        parents:[...S.familyLinks.parents],
+        grandparents:[...S.familyLinks.grandparents],
+        extraFamily:[...S.familyLinks.extraFamily]
+      },
+      extraFamilyMembers:S.extraFamilyMembers.map(member=>({
+        role:member.role,selections:[...member.selections]
+      })),
+      contextNotes:{...S.contextNotes},
+      dnaReports:S.dnaReports.map(report=>({
+        provider:report.provider,date:report.date,
+        estimates:report.estimates.map(estimate=>({...estimate}))
+      })),
+      largeText:S.largeText,
+      highContrast:S.highContrast,
+      hidePrivatePrint:S.hidePrivatePrint
+    }
+  };
+}
+function backupValidationError(payload){
+  const isObject = value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
+  const isText = (value,max=2000)=>typeof value==='string'&&value.length<=max;
+  const isISODate = value=>{
+    if(!value) return true;
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const date=new Date(`${value}T00:00:00Z`);
+    return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===value;
+  };
+  const validSelections = (row,options)=>Array.isArray(row)&&row.length===2&&row.every(value=>
+    Number.isInteger(value)&&(value===-1||(value>=0&&value<options.length))
+  );
+  const validFact = fact=>isObject(fact)&&
+    ['place','kind','year','alternate','evidence','source','conflict','changeNote'].every(key=>isText(fact[key]))&&
+    (fact.kind===''||PLACE_KINDS.some(option=>option.value===fact.kind))&&
+    EVIDENCE_LEVELS.some(option=>option.value===fact.evidence);
+  const validLinks = links=>Array.isArray(links)&&links.every(value=>FAMILY_LINKS.some(option=>option.value===value));
+  if(!isObject(payload)||payload.format!=='rootline-family-backup'||payload.version!==1||!isObject(payload.data)){
+    return 'This file is not a supported Rootline backup.';
+  }
+  const data = payload.data;
+  if(!Array.isArray(data.grand)||data.grand.length!==4||!data.grand.every(row=>validSelections(row,GRAND))) return 'The grandparent answers in this backup are invalid.';
+  if(!Array.isArray(data.parents)||data.parents.length!==2||!data.parents.every(row=>validSelections(row,PARENT_ORIGINS))) return 'The parent answers in this backup are invalid.';
+  if(!Array.isArray(data.parentNotes)||data.parentNotes.length!==2||!data.parentNotes.every(value=>isText(value))) return 'The parent notes in this backup are invalid.';
+  if(!Array.isArray(data.grandNotes)||data.grandNotes.length!==4||!data.grandNotes.every(value=>isText(value))) return 'The grandparent notes in this backup are invalid.';
+  if(!Array.isArray(data.extraFamilyMembers)||data.extraFamilyMembers.length>20||
+    !data.extraFamilyMembers.every(member=>isObject(member)&&isText(member.role,100)&&validSelections(member.selections,PARENT_ORIGINS))) return 'The extra family members in this backup are invalid.';
+  if(!isObject(data.familyFacts)||!Array.isArray(data.familyFacts.parents)||data.familyFacts.parents.length!==2||
+    !data.familyFacts.parents.every(validFact)||!Array.isArray(data.familyFacts.grandparents)||
+    data.familyFacts.grandparents.length!==4||!data.familyFacts.grandparents.every(validFact)||
+    !Array.isArray(data.familyFacts.extraFamily)||data.familyFacts.extraFamily.length!==data.extraFamilyMembers.length||
+    !data.familyFacts.extraFamily.every(validFact)) return 'The place notes in this backup are invalid.';
+  if(!isObject(data.familyLinks)||!validLinks(data.familyLinks.parents)||data.familyLinks.parents.length!==2||
+    !validLinks(data.familyLinks.grandparents)||data.familyLinks.grandparents.length!==4||
+    !validLinks(data.familyLinks.extraFamily)||data.familyLinks.extraFamily.length!==data.extraFamilyMembers.length) return 'The family connections in this backup are invalid.';
+  if(!isObject(data.contextNotes)||!CONTEXT_FIELDS.every(field=>isText(data.contextNotes[field.id]))) return 'The family story notes in this backup are invalid.';
+  if(!Array.isArray(data.dnaReports)||data.dnaReports.length<1||data.dnaReports.length>10||
+    !data.dnaReports.every(report=>isObject(report)&&
+      ['','AncestryDNA','23andMe','MyHeritage','Other'].includes(report.provider)&&
+      isText(report.date,10)&&isISODate(report.date)&&
+      Array.isArray(report.estimates)&&report.estimates.length<=100&&
+      report.estimates.every(estimate=>isObject(estimate)&&isText(estimate.region,200)&&
+        isText(estimate.percent,30)&&(!estimate.percent||
+          (Number.isFinite(Number(estimate.percent))&&Number(estimate.percent)>=0&&Number(estimate.percent)<=100))))) return 'The DNA reports in this backup are invalid.';
+  if(typeof data.largeText!=='boolean'||typeof data.highContrast!=='boolean'||typeof data.hidePrivatePrint!=='boolean') return 'The display settings in this backup are invalid.';
+  return '';
+}
+function downloadPrivateBackup(){
+  try{
+    const blob = new Blob([JSON.stringify(backupPayload(),null,2)],{type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `rootline-family-backup-${new Date().toISOString().slice(0,10)}.json`;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+    S.backupMessage='Your browser should download the backup. Keep the file somewhere private.';
+  }catch(error){
+    S.backupMessage=`Could not save the backup: ${error instanceof Error?error.message:'browser download failed.'}`;
+  }
+  render();
+}
+async function loadPrivateBackup(file){
+  if(file.size>2*1024*1024){
+    S.backupMessage='Could not load the backup: the file is larger than 2 MB.';
+    render();
+    return;
+  }
+  try{
+    const payload = JSON.parse(await file.text());
+    const validationError = backupValidationError(payload);
+    if(validationError) throw new Error(validationError);
+    const data = payload.data;
+    S.grand=data.grand.map(row=>[...row]);
+    S.parents=data.parents.map(row=>[...row]);
+    S.parentNotes=[...data.parentNotes];
+    S.grandNotes=[...data.grandNotes];
+    S.familyFacts={
+      parents:data.familyFacts.parents.map(fact=>({...fact})),
+      grandparents:data.familyFacts.grandparents.map(fact=>({...fact})),
+      extraFamily:data.familyFacts.extraFamily.map(fact=>({...fact}))
+    };
+    S.familyLinks={
+      parents:[...data.familyLinks.parents],
+      grandparents:[...data.familyLinks.grandparents],
+      extraFamily:[...data.familyLinks.extraFamily]
+    };
+    S.extraFamilyMembers=data.extraFamilyMembers.map(member=>({
+      role:member.role,selections:[...member.selections]
+    }));
+    S.contextNotes=Object.fromEntries(CONTEXT_FIELDS.map(field=>[field.id,data.contextNotes[field.id]]));
+    S.dnaReports=data.dnaReports.map(report=>({
+      provider:report.provider,date:report.date,estimates:report.estimates.map(estimate=>({...estimate})),open:false
+    }));
+    S.largeText=data.largeText;
+    S.highContrast=data.highContrast;
+    S.hidePrivatePrint=data.hidePrivatePrint;
+    EVIDENCE.type=null; EVIDENCE.summary=''; EVIDENCE.dna=[]; EVIDENCE.gedcomPeople=[]; EVIDENCE.gedcomFamilies=[]; EVIDENCE.personId=''; EVIDENCE.proposals=null;
+    step=0;
+    S.backupMessage='Backup loaded on this device. No data was uploaded.';
+  }catch(error){
+    S.backupMessage=error instanceof Error
+      ? `Could not load this backup: ${error.message}`
+      : 'Could not load this backup because the file could not be read.';
+  }
+  render();
+}
 
 function progress(){
   return '<p class="small">Step 1: Family details</p>';
@@ -418,7 +813,7 @@ function render(){
       <h1>Learn about your family’s origins</h1>
       <p>Choose places you know about your parents and grandparents. Rootline will show what you entered and who it came from.</p>
       <div class="notice"><b>Simple version:</b> This is a family-history helper, not a DNA test. It does not guess from how you look or make ancestry percentages.</div>
-      <p class="small">No sign-in needed. Your answers stay on this device and are not uploaded.</p>
+      <p class="small">No sign-in needed. Your answers stay in this page until you close or refresh it. They are not uploaded.</p>
       <details ${EVIDENCE.summary?'open':''}>
         <summary>More tools: use a family-tree or DNA file</summary>
         <div class="import-panel">
@@ -452,8 +847,9 @@ function render(){
         <select id="g${index}" data-g="${index}"><option value="-1" ${S.grand[index][0]===-1?'selected':''}>Choose…</option>${optionList(GRAND,S.grand[index][0])}</select></label>
       <label for="g${index}-extra">A second family origin (optional)
         <select id="g${index}-extra" data-g-extra="${index}"><option value="-1" ${S.grand[index][1]===-1?'selected':''}>No second origin</option>${optionList(GRAND.slice(0,-1),S.grand[index][1])}</select></label>
-      <label for="grand-note-${index}">Another detail (optional)
-        <input id="grand-note-${index}" data-grand-note="${index}" type="text" value="${escAttr(S.grandNotes[index])}" placeholder="For example, a country not listed" autocomplete="off"></label>
+      <label for="grand-note-${index}">Culture or other family note (optional)
+        <input id="grand-note-${index}" data-grand-note="${index}" type="text" maxlength="2000" value="${escAttr(S.grandNotes[index])}" placeholder="Not used to choose a place" autocomplete="off"></label>
+      ${familyFactHTML('grandparents',index)}
     </div>`).join('');
     const parentEntries = [0,1].map(index=>`<div class="parent-choice">
       <strong>Parent ${index+1}</strong>
@@ -461,8 +857,20 @@ function render(){
         <select id="parent-region-${index}" data-parent-region="${index}"><option value="-1" ${S.parents[index][0]===-1?'selected':''}>I don’t know / skip</option>${optionList(PARENT_ORIGINS,S.parents[index][0])}</select></label>
       <label for="parent-region-${index}-extra">A second family origin (optional)
         <select id="parent-region-${index}-extra" data-parent-extra="${index}"><option value="-1" ${S.parents[index][1]===-1?'selected':''}>No second origin</option>${optionList(PARENT_ORIGINS,S.parents[index][1])}</select></label>
-      <label for="parent-note-${index}">Another detail (optional)
-        <input id="parent-note-${index}" data-parent-note="${index}" type="text" value="${escAttr(S.parentNotes[index])}" placeholder="For example, a country not listed" autocomplete="off"></label>
+      <label for="parent-note-${index}">Culture or other family note (optional)
+        <input id="parent-note-${index}" data-parent-note="${index}" type="text" maxlength="2000" value="${escAttr(S.parentNotes[index])}" placeholder="Not used to choose a place" autocomplete="off"></label>
+      ${familyFactHTML('parents',index)}
+    </div>`).join('');
+    const extraFamilyEntries = S.extraFamilyMembers.map((member,index)=>`<div class="parent-choice">
+      <strong>Family member ${index+1}</strong>
+      <label for="extra-role-${index}">Family role (no name needed)
+        <input id="extra-role-${index}" data-extra-role="${index}" type="text" maxlength="100" value="${escAttr(member.role)}" placeholder="For example, guardian or step-parent" autocomplete="off"></label>
+      <label for="extra-region-${index}">A family place (optional)
+        <select id="extra-region-${index}" data-extra-region="${index}" data-extra-slot="0"><option value="-1" ${member.selections[0]===-1?'selected':''}>No known place</option>${optionList(PARENT_ORIGINS,member.selections[0])}</select></label>
+      <label for="extra-region-${index}-second">A second family place (optional)
+        <select id="extra-region-${index}-second" data-extra-region="${index}" data-extra-slot="1"><option value="-1" ${member.selections[1]===-1?'selected':''}>No second place</option>${optionList(PARENT_ORIGINS,member.selections[1])}</select></label>
+      ${familyFactHTML('extraFamily',index)}
+      <button type="button" data-remove-extra-family="${index}">Remove this person</button>
     </div>`).join('');
     h = progress() + `<div class="card"><h2>Tell us what you know</h2>
       <p class="hint">Pick up to two places for each person. If a family has more than one origin, use the second box. It’s okay to choose “I don’t know.”</p>
@@ -473,21 +881,32 @@ function render(){
         <p class="small">Add what you know about each parent. These details will be listed with the grandparents’ answers, not turned into percentages.</p>
         <div class="parent-grid">${parentEntries}</div>
       </div>
+      <details ${S.extraFamilyMembers.length?'open':''}>
+        <summary>Add another family member (optional)</summary>
+        <p class="small">Add a guardian, step-parent or someone else who is part of your family. This adds family history; it does not say anything about DNA.</p>
+        <div class="parent-grid">${extraFamilyEntries}</div>
+        <button type="button" id="add-extra-family" ${S.extraFamilyMembers.length>=20?'disabled':''}>${S.extraFamilyMembers.length>=20?'Maximum of 20 family members reached':'Add a family member'}</button>
+      </details>
       <div class="parent-notes">
         <h3>Family story (optional)</h3>
         <p class="small">Add languages, traditions or traits if you like. These notes won’t change your family list.</p>
         ${CONTEXT_FIELDS.map(field=>`<label for="context-${field.id}">${field.label}
-          <textarea id="context-${field.id}" data-context="${field.id}" rows="2" placeholder="${escAttr(field.placeholder)}">${esc(S.contextNotes[field.id])}</textarea></label>`).join('')}
+          <textarea id="context-${field.id}" data-context="${field.id}" maxlength="2000" rows="2" placeholder="${escAttr(field.placeholder)}">${esc(S.contextNotes[field.id])}</textarea></label>`).join('')}
       </div>
       ${nav(S.grand.every(x=>x[0]>=0),true)}</div>`;
   } else {
     h = resultHTML();
   }
-  app.innerHTML = h;
-  const reportDetails = app.querySelector('#dna-report-details');
-  if(reportDetails){
-    reportDetails.addEventListener('toggle',()=>{ S.dnaReport.open = reportDetails.open; });
-  }
+  app.innerHTML = `${appToolsHTML()}${h}${interviewSheetHTML()}`;
+  document.documentElement.classList.toggle('large-text',S.largeText);
+  document.documentElement.classList.toggle('high-contrast',S.highContrast);
+  app.classList.remove('hide-private-print','print-interview-mode');
+  const tools=app.querySelector('.app-tools');
+  if(tools) tools.addEventListener('toggle',()=>{ S.toolsOpen=tools.open; });
+  app.querySelectorAll('[data-dna-report-details]').forEach(reportDetails=>{
+    const reportIndex = +reportDetails.dataset.dnaReportDetails;
+    reportDetails.addEventListener('toggle',()=>{ S.dnaReports[reportIndex].open = reportDetails.open; });
+  });
   const first = app.querySelector('h1,h2');
   if(first && step>0){ first.setAttribute('tabindex','-1'); first.focus({preventScroll:true}); window.scrollTo(0,0); }
 }
@@ -495,7 +914,7 @@ function render(){
 function answerCoverage(r){
   const count = (amount,label)=>`${amount} ${label}${amount===1?'':'s'}`;
   return {
-    t:`${count(r.knownParents,'parent')} · ${count(r.knownGrandparents,'grandparent')}`,
+    t:`${count(r.knownParents,'parent')} · ${count(r.knownGrandparents,'grandparent')} · ${count(r.knownOtherFamily,'other family member')}`,
     d:'This counts people with a place entered. It does not tell us how sure the answer is.'
   };
 }
@@ -504,16 +923,16 @@ function validDNAReportEstimate(estimate){
   return estimate.region.trim() && estimate.percent.trim() &&
     Number.isFinite(percent) && percent>=0 && percent<=100;
 }
-function dnaReportPreviewHTML(){
-  const report = S.dnaReport;
+function dnaReportPreviewHTML(reportIndex){
+  const report = S.dnaReports[reportIndex];
   const estimates = report.estimates.filter(validDNAReportEstimate);
   const incomplete = report.estimates.some(estimate=>
     (estimate.region.trim() || estimate.percent.trim()) && !validDNAReportEstimate(estimate)
   );
   const provider = report.provider || 'Company not selected';
   const date = report.date ? ` · ${esc(report.date)}` : '';
-  return `<div class="dna-report-preview" id="dna-report-preview">
-    <b>Your DNA report · kept separate</b>
+  return `<div class="dna-report-preview" data-dna-preview="${reportIndex}">
+    <b>Report ${reportIndex+1} · kept separate</b>
     ${estimates.length
       ? `<p>${esc(provider)}${date}</p>${estimates.map(estimate=>`<p>${esc(estimate.region.trim())}: ${esc(estimate.percent.trim())}%</p>`).join('')}`
       : '<p>No results added yet.</p>'}
@@ -522,79 +941,104 @@ function dnaReportPreviewHTML(){
   </div>`;
 }
 function dnaReportFormHTML(){
-  const report = S.dnaReport;
   const providers = [
     {value:'AncestryDNA',label:'AncestryDNA'},
     {value:'23andMe',label:'23andMe'},
     {value:'MyHeritage',label:'MyHeritage'},
     {value:'Other',label:'Other'}
   ];
-  const entries = report.estimates.map((estimate,index)=>`<div class="dna-entry">
-    <label for="dna-region-${index}">Region label from your report
-      <input id="dna-region-${index}" data-dna-region="${index}" type="text" value="${escAttr(estimate.region)}" autocomplete="off"></label>
-    <label for="dna-percent-${index}">Percent shown
-      <input id="dna-percent-${index}" data-dna-percent="${index}" type="number" min="0" max="100" step="any" value="${escAttr(estimate.percent)}" inputmode="decimal"></label>
-    <button type="button" data-remove-dna="${index}" aria-label="Remove region ${index+1}">Remove</button>
-  </div>`).join('');
-  return `<details id="dna-report-details" ${report.open?'open':''}>
-    <summary>I have a DNA test report (optional)</summary>
-    <div class="dna-report">
-      <p class="small">Copy the place names and percentages from your report. We keep them separate from your family list. They stay in this browser session.</p>
-      <label for="dna-provider">DNA test company
-        <select id="dna-provider" data-dna-provider>
-          <option value="">Choose company…</option>
-          ${providers.map(provider=>`<option value="${provider.value}" ${report.provider===provider.value?'selected':''}>${provider.label}</option>`).join('')}
-        </select></label>
-      <label for="dna-report-date">Report date (optional)
-        <input id="dna-report-date" data-dna-date type="date" value="${escAttr(report.date)}"></label>
-      <div class="dna-report-entries">${entries}</div>
-      <button type="button" id="add-dna-estimate">Add a region</button>
-      ${dnaReportPreviewHTML()}
-    </div>
-  </details>`;
+  const reports = S.dnaReports.map((report,reportIndex)=>{
+    const entries = report.estimates.map((estimate,index)=>`<div class="dna-entry">
+      <label for="dna-region-${reportIndex}-${index}">Region label from report
+        <input id="dna-region-${reportIndex}-${index}" data-dna-region-report="${reportIndex}" data-dna-region-index="${index}" type="text" maxlength="200" value="${escAttr(estimate.region)}" autocomplete="off"></label>
+      <label for="dna-percent-${reportIndex}-${index}">Percent shown
+        <input id="dna-percent-${reportIndex}-${index}" data-dna-percent-report="${reportIndex}" data-dna-percent-index="${index}" type="number" min="0" max="100" step="any" value="${escAttr(estimate.percent)}" inputmode="decimal"></label>
+      <button type="button" data-remove-dna-report="${reportIndex}" data-remove-dna-estimate="${index}" aria-label="Remove region ${index+1} from report ${reportIndex+1}">Remove</button>
+    </div>`).join('');
+    return `<details id="dna-report-details-${reportIndex}" data-dna-report-details="${reportIndex}" ${report.open?'open':''}>
+      <summary>DNA test report ${reportIndex+1}${report.provider?` · ${esc(report.provider)}`:''}${report.date?` · ${esc(report.date)}`:''}</summary>
+      <div class="dna-report">
+        <p class="small">Copy the place names and percentages from this report. We keep it separate from your family list and other reports.</p>
+        <label for="dna-provider-${reportIndex}">DNA test company
+          <select id="dna-provider-${reportIndex}" data-dna-provider="${reportIndex}">
+            <option value="">Choose company…</option>
+            ${providers.map(provider=>`<option value="${provider.value}" ${report.provider===provider.value?'selected':''}>${provider.label}</option>`).join('')}
+          </select></label>
+        <label for="dna-report-date-${reportIndex}">Report date (optional)
+          <input id="dna-report-date-${reportIndex}" data-dna-date="${reportIndex}" type="date" value="${escAttr(report.date)}"></label>
+        <div class="dna-report-entries">${entries}</div>
+        <button type="button" data-add-dna-estimate="${reportIndex}" ${report.estimates.length>=100?'disabled':''}>Add a region</button>
+        ${reportIndex?`<button type="button" data-remove-dna-report-card="${reportIndex}">Remove this report</button>`:''}
+        ${dnaReportPreviewHTML(reportIndex)}
+      </div>
+    </details>`;
+  }).join('');
+  return `<div class="dna-reports">
+    ${reports}
+    <p class="small">Each report stays separate. Company labels may differ, so Rootline does not combine or recalculate them.</p>
+    <button type="button" id="add-dna-report" ${S.dnaReports.length>=10?'disabled':''}>Add another DNA report</button>
+  </div>`;
 }
 function dnaReportPrintHTML(){
-  const estimates = S.dnaReport.estimates.filter(validDNAReportEstimate);
-  if(!estimates.length) return '';
-  const incomplete = S.dnaReport.estimates.some(estimate=>
-    (estimate.region.trim() || estimate.percent.trim()) && !validDNAReportEstimate(estimate)
-  );
-  const company = S.dnaReport.provider || 'Company not selected';
-  const date = S.dnaReport.date ? ` · ${esc(S.dnaReport.date)}` : '';
-  const rows = estimates.map(estimate=>
-    `<li>${esc(estimate.region.trim())}: ${esc(estimate.percent.trim())}%</li>`
-  ).join('');
-  return `<section class="print-only print-dna-report">
-    <h3>DNA report you entered · separate from family list</h3>
-    <p>${esc(company)}${date}</p>
-    <ul>${rows}</ul>
-    ${incomplete?'<p>Incomplete lines were left out.</p>':''}
-  </section>`;
+  const reports = S.dnaReports.map((report,index)=>{
+    const estimates = report.estimates.filter(validDNAReportEstimate);
+    if(!estimates.length) return '';
+    const incomplete = report.estimates.some(estimate=>
+      (estimate.region.trim() || estimate.percent.trim()) && !validDNAReportEstimate(estimate)
+    );
+    const company = report.provider || 'Company not selected';
+    const date = report.date ? ` · ${esc(report.date)}` : '';
+    const rows = estimates.map(estimate=>
+      `<li>${esc(estimate.region.trim())}: ${esc(estimate.percent.trim())}%</li>`
+    ).join('');
+    return `<section class="print-dna-report">
+      <h3>DNA report ${index+1} · separate from family list</h3>
+      <p>${esc(company)}${date}</p>
+      <ul>${rows}</ul>
+      ${incomplete?'<p>Incomplete lines were left out.</p>':''}
+    </section>`;
+  }).join('');
+  return reports ? `<section class="print-only">${reports}</section>` : '';
+}
+function dnaComparisonHTML(){
+  const cards = S.dnaReports.map((report,index)=>{
+    const estimates = report.estimates.filter(validDNAReportEstimate);
+    if(!estimates.length) return '';
+    const incomplete = report.estimates.some(estimate=>
+      (estimate.region.trim() || estimate.percent.trim()) && !validDNAReportEstimate(estimate)
+    );
+    return `<section class="dna-comparison-card">
+      <h4>Report ${index+1}: ${esc(report.provider||'Company not selected')}</h4>
+      <p>${report.date?`Date: ${esc(report.date)}`:'Date not entered'}</p>
+      <ul>${estimates.map(estimate=>`<li>${esc(estimate.region.trim())}: ${esc(estimate.percent.trim())}%</li>`).join('')}</ul>
+      <p class="small">Copied from this report; not recalculated.${incomplete?' Incomplete lines are left out.':''}</p>
+    </section>`;
+  }).filter(Boolean);
+  if(!cards.length) return '';
+  return `<div class="dna-comparison">
+    <h3>Your dated DNA reports</h3>
+    <p class="small">Look at each company and date separately. Different labels may describe different things; Rootline does not line them up or combine them.</p>
+    <div class="dna-comparison-grid">${cards.join('')}</div>
+  </div>`;
 }
 function updateDNAReportPreview(){
-  const preview = app.querySelector('#dna-report-preview');
-  if(preview) preview.outerHTML = dnaReportPreviewHTML();
+  S.dnaReports.forEach((report,index)=>{
+    const preview = app.querySelector(`[data-dna-preview="${index}"]`);
+    if(preview) preview.outerHTML = dnaReportPreviewHTML(index);
+  });
   const printReport = app.querySelector('#dna-report-print');
   if(printReport) printReport.innerHTML = dnaReportPrintHTML();
+}
+function updateDNAReportSummary(reportIndex){
+  const report = S.dnaReports[reportIndex];
+  const summary = app.querySelector(`#dna-report-details-${reportIndex} summary`);
+  if(summary) summary.textContent = `DNA test report ${reportIndex+1}${report.provider?` · ${report.provider}`:''}${report.date?` · ${report.date}`:''}`;
 }
 function resultHTML(){
   const r = compute();
   const head = r.origins.length ? 'Your family origins' : 'Not enough information yet';
   const coverage = answerCoverage(r);
-  const familyEntries = [
-    ...[0,1].map(index=>({
-      label:`Parent ${index+1}`,
-      selections:S.parents[index],
-      options:PARENT_ORIGINS,
-      note:S.parentNotes[index]
-    })),
-    ...GRAND_LABELS.map((label,index)=>({
-      label,
-      selections:S.grand[index],
-      options:GRAND,
-      note:S.grandNotes[index]
-    }))
-  ].filter(entry=>entry.selections.some(index=>index>=0)||entry.note.trim());
+  const familyEntries = familyEntryData();
   const familyContext = familyEntries.map(entry=>{
     const labels = entry.selections
       .filter(index=>Number.isInteger(index)&&index>=0&&index<entry.options.length)
@@ -602,7 +1046,9 @@ function resultHTML(){
     const details = [];
     if(labels.length) details.push(esc(labels.join(' + ')));
     if(entry.note.trim()) details.push(`Note: ${esc(entry.note.trim())} · not used in the list`);
-    return `<p><b>${entry.label}:</b> ${details.join('; ')}</p>`;
+    const factDetails = familyFactDetails(entry.fact,entry.linkType);
+    if(factDetails.length) details.push(esc(factDetails.join(' · ')));
+    return `<p><b>${esc(entry.label)}:</b> ${details.length?details.join('; '):'No place recorded yet'}</p>`;
   }).join('');
   const contextEntries = CONTEXT_FIELDS
     .filter(field=>S.contextNotes[field.id].trim())
@@ -611,7 +1057,7 @@ function resultHTML(){
   const rows = r.origins.map(origin=>`<div class="row">
     <span class="sw" style="background:${REG[origin.key].color}"></span>
     <span class="nm">${REG[origin.key].name}</span>
-    <span class="sub">${REG[origin.key].sub} · Place entered for: ${origin.sources.join(', ')}</span>
+    <span class="sub">${REG[origin.key].sub} · Place entered for: ${esc(origin.sources.join(', '))}</span>
   </div>`).join('');
   return `<div class="card">
     <p class="small">${r.origins.length?'Places you entered':'No known places entered'}</p>
@@ -627,6 +1073,7 @@ function resultHTML(){
     <details><summary>How does this list work?</summary>
       <p>We group the places you chose and show which parent or grandparent they came from. We do not add them up or turn them into DNA percentages. Places that don’t fit a listed group stay in your answers, without a guess.</p></details>
     ${dnaReportFormHTML()}
+    ${dnaComparisonHTML()}
     <details><summary>What can a DNA test tell me?</summary>
       <p>A DNA company looks at many small parts of your DNA and compares them with samples from groups of people. It can suggest where some of your DNA may be like those samples, but it cannot name every ancestor or replace family records. Results may change when a company adds new samples. If you have a report, copy it above; Rootline keeps it separate from this list. <a href="https://www.23andme.org/en-int/ancestry/ancestry-composition-guide/" target="_blank" rel="noopener">Read how one company explains its method.</a></p></details>
     <details><summary>What did my file show?</summary>
@@ -647,38 +1094,90 @@ function resultHTML(){
       <p>Researchers have studied DNA and personal traits in large projects. For example, the <a href="https://www.internationalgenome.org/1000-genomes-summary" target="_blank" rel="noopener">1000 Genomes Project</a> studied 2,504 people in 26 groups. It is useful for studying DNA, but it is not a complete list of how people look or live. <a href="https://biobank.ndph.ox.ac.uk/showcase/field.cgi?id=1717" target="_blank" rel="noopener">UK Biobank</a> collected information about skin colour from many people, but personal records are not open for anyone to download.</p>
       <p>Rootline does not use these projects to guess your origins. It only lists the family places you choose.</p></details>
     <div id="dna-report-print">${dnaReportPrintHTML()}</div>
+    <label class="print-privacy"><input type="checkbox" data-print-privacy ${S.hidePrivatePrint?'checked':''}>Hide family notes and DNA reports on print</label>
     <div class="actions"><button type="button" class="primary" id="copy">Copy my result</button><button type="button" id="print">Print or save as PDF</button><button type="button" id="restart">Start over</button></div>
     <p class="small" id="copied" role="status"></p>
   </div>`;
 }
 function resultText(){
   const r = compute();
+  const familyEntries = familyEntryData();
   const summary = r.origins.length
     ? `Family places you entered:\n${r.origins.map(origin=>`${REG[origin.key].name}: ${origin.sources.join(', ')}`).join('\n')}`
     : 'You have not entered a family place yet.';
+  const entriesText = familyEntries.length
+    ? `\n\nDetails by family member:\n${familyEntries.map(familyEntryText).join('\n')}`
+    : '';
   const context = CONTEXT_FIELDS
     .filter(field=>S.contextNotes[field.id].trim())
     .map(field=>`${field.label}: ${S.contextNotes[field.id].trim()}`)
     .join('\n');
-  const estimates = S.dnaReport.estimates.filter(validDNAReportEstimate);
-  const incomplete = S.dnaReport.estimates.some(estimate=>
-    (estimate.region.trim() || estimate.percent.trim()) && !validDNAReportEstimate(estimate)
-  );
+  const reportLines = [];
+  let incomplete = false;
+  S.dnaReports.forEach((report,index)=>{
+    const estimates = report.estimates.filter(validDNAReportEstimate);
+    incomplete ||= report.estimates.some(estimate=>
+      (estimate.region.trim() || estimate.percent.trim()) && !validDNAReportEstimate(estimate)
+    );
+    if(!estimates.length) return;
+    const provider = report.provider || 'Company not selected';
+    const date = report.date ? ` (${report.date})` : '';
+    reportLines.push(`Report ${index+1}: ${provider}${date}\n${estimates.map(estimate=>`${estimate.region.trim()}: ${estimate.percent.trim()}%`).join('\n')}`);
+  });
   const contextText = context ? `\n\nFamily story notes (not used in the list):\n${context}` : '';
-  if(!estimates.length) return `${summary}${contextText}${incomplete?'\n\nOne or more DNA report lines are missing a place or percent and were not copied.':''}`;
-  const provider = S.dnaReport.provider || 'Company not selected';
-  const date = S.dnaReport.date ? ` (${S.dnaReport.date})` : '';
-  const report = estimates.map(estimate=>`${estimate.region.trim()}: ${estimate.percent.trim()}%`).join('\n');
-  return `${summary}${contextText}\n\nDNA report you entered (shown separately, not checked):\n${provider}${date}\n${report}${incomplete?'\nOne or more lines missing a place or percent were not copied.':''}`;
+  if(!reportLines.length) return `${summary}${entriesText}${contextText}${incomplete?'\n\nOne or more DNA report lines are missing a place or percent and were not copied.':''}`;
+  return `${summary}${entriesText}${contextText}\n\nDNA reports you entered (shown separately, not checked):\n${reportLines.join('\n\n')}${incomplete?'\nOne or more lines missing a place or percent were not copied.':''}`;
 }
 
 /* ---------- Events ---------- */
-function go(n){ step = Math.max(0, Math.min(STEPS.length-1, n)); render(); }
+function go(n){
+  if(window.speechSynthesis) window.speechSynthesis.cancel();
+  step = Math.max(0, Math.min(STEPS.length-1, n));
+  render();
+}
 app.addEventListener('click', e=>{
   const id = e.target.id;
   if(id==='next') go(step+1);
   else if(id==='back') go(step-1);
-  else if(id==='print') window.print();
+  else if(id==='print'){
+    app.classList.toggle('hide-private-print',S.hidePrivatePrint);
+    window.addEventListener('afterprint',()=>app.classList.remove('hide-private-print'),{once:true});
+    window.print();
+  }
+  else if(id==='print-interview'){
+    app.classList.add('print-interview-mode');
+    window.addEventListener('afterprint',()=>app.classList.remove('print-interview-mode'),{once:true});
+    window.print();
+  }
+  else if(id==='download-backup') downloadPrivateBackup();
+  else if(id==='read-current-page'){
+    const status = app.querySelector('#read-status');
+    if(!('speechSynthesis' in window)||typeof SpeechSynthesisUtterance==='undefined'){
+      if(status) status.textContent='Read-aloud is not available in this browser.';
+    }else{
+      window.speechSynthesis.cancel();
+      const currentCard = app.querySelector('.card');
+      const utterance = new SpeechSynthesisUtterance(currentCard?.innerText || 'There is no page text to read.');
+      utterance.lang='en';
+      utterance.onerror=()=>{ if(status) status.textContent='The browser could not read this page aloud.'; };
+      utterance.onend=()=>{ if(status) status.textContent='Finished reading this page.'; };
+      if(status) status.textContent='Reading this page aloud.';
+      window.speechSynthesis.speak(utterance);
+    }
+  }
+  else if(id==='stop-reading'){
+    if(window.speechSynthesis){
+      window.speechSynthesis.cancel();
+      const status = app.querySelector('#read-status');
+      if(status) status.textContent='Stopped reading.';
+    }
+  }
+  else if(e.target.dataset.accessibility){
+    const setting = e.target.dataset.accessibility;
+    S[setting]=!S[setting];
+    render();
+    app.querySelector(`[data-accessibility="${setting}"]`)?.focus();
+  }
   else if(id==='preview-gedcom'){
     const personId = document.getElementById('gedcom-person')?.value || '';
     const proposals = proposedGrandparents(personId);
@@ -697,25 +1196,58 @@ app.addEventListener('click', e=>{
     applyGedcomReview();
     render();
   }
-  else if(id==='add-dna-estimate'){
-    S.dnaReport.estimates.push({region:'',percent:''});
-    S.dnaReport.open = true;
+  else if(id==='add-extra-family'){
+    if(S.extraFamilyMembers.length>=20) return;
+    const index = S.extraFamilyMembers.length;
+    S.extraFamilyMembers.push({role:'',selections:[-1,-1]});
+    S.familyFacts.extraFamily.push(emptyFamilyFact());
+    S.familyLinks.extraFamily.push('unspecified');
     render();
-    const regionInputs = app.querySelectorAll('[data-dna-region]');
-    regionInputs[regionInputs.length-1]?.focus();
+    app.querySelector(`[data-extra-role="${index}"]`)?.focus();
   }
-  else if(e.target.closest?.('[data-remove-dna]')){
-    const index = Number(e.target.closest('[data-remove-dna]').dataset.removeDna);
-    S.dnaReport.estimates.splice(index,1);
-    S.dnaReport.open = true;
+  else if(e.target.closest?.('[data-remove-extra-family]')){
+    const index = Number(e.target.closest('[data-remove-extra-family]').dataset.removeExtraFamily);
+    S.extraFamilyMembers.splice(index,1);
+    S.familyFacts.extraFamily.splice(index,1);
+    S.familyLinks.extraFamily.splice(index,1);
+    render();
+  }
+  else if(id==='add-dna-report'){
+    if(S.dnaReports.length<10) S.dnaReports.push(emptyDNAReport());
+    render();
+    app.querySelector(`[data-dna-provider="${S.dnaReports.length-1}"]`)?.focus();
+  }
+  else if(e.target.closest?.('[data-add-dna-estimate]')){
+    const reportIndex = +e.target.closest('[data-add-dna-estimate]').dataset.addDnaEstimate;
+    if(S.dnaReports[reportIndex].estimates.length>=100) return;
+    S.dnaReports[reportIndex].estimates.push({region:'',percent:''});
+    S.dnaReports[reportIndex].open = true;
+    render();
+    app.querySelector(`[data-dna-region-report="${reportIndex}"][data-dna-region-index="${S.dnaReports[reportIndex].estimates.length-1}"]`)?.focus();
+  }
+  else if(e.target.closest?.('[data-remove-dna-estimate]')){
+    const button = e.target.closest('[data-remove-dna-estimate]');
+    const reportIndex = +button.dataset.removeDnaReport;
+    const estimateIndex = +button.dataset.removeDnaEstimate;
+    S.dnaReports[reportIndex].estimates.splice(estimateIndex,1);
+    S.dnaReports[reportIndex].open = true;
+    render();
+  }
+  else if(e.target.closest?.('[data-remove-dna-report-card]')){
+    const reportIndex = +e.target.closest('[data-remove-dna-report-card]').dataset.removeDnaReportCard;
+    S.dnaReports.splice(reportIndex,1);
     render();
   }
   else if(id==='restart'){
     S.grand=[[-1,-1],[-1,-1],[-1,-1],[-1,-1]];
     S.parents=[[-1,-1],[-1,-1]];
     S.parentNotes=['','']; S.grandNotes=['','','',''];
+    S.familyFacts=emptyFamilyFacts();
+    S.familyLinks=emptyFamilyLinks();
+    S.extraFamilyMembers=[];
     S.contextNotes={languages:'',customs:'',traits:''};
-    S.dnaReport={provider:'',date:'',estimates:[],open:false};
+    S.largeText=false; S.highContrast=false; S.hidePrivatePrint=true; S.backupMessage=''; S.researchCountry=''; S.toolsOpen=false;
+    S.dnaReports=[emptyDNAReport()];
     EVIDENCE.type=null; EVIDENCE.summary=''; EVIDENCE.dna=[]; EVIDENCE.gedcomPeople=[]; EVIDENCE.gedcomFamilies=[]; EVIDENCE.personId=''; EVIDENCE.proposals=null; go(0);
   } else if(id==='copy'){
     const msg = document.getElementById('copied');
@@ -726,12 +1258,31 @@ app.addEventListener('click', e=>{
 });
 app.addEventListener('change', e=>{
   const t = e.target;
-  if(t.dataset.dnaProvider !== undefined){
-    S.dnaReport.provider = t.value;
+  if(t.id==='backup-file'){
+    const file = t.files?.[0];
+    if(file) loadPrivateBackup(file);
+    t.value='';
+  } else if(t.dataset.printPrivacy !== undefined){
+    S.hidePrivatePrint=t.checked;
+  } else if(t.dataset.familyLinkGroup !== undefined){
+    S.familyLinks[t.dataset.familyLinkGroup][+t.dataset.familyLinkIndex] = t.value;
+  } else if(t.dataset.factGroup !== undefined){
+    const group = t.dataset.factGroup;
+    const index = +t.dataset.factIndex;
+    const field = t.dataset.factField;
+    S.familyFacts[group][index][field] = t.value;
+  } else if(t.dataset.extraRegion !== undefined){
+    S.extraFamilyMembers[+t.dataset.extraRegion].selections[+t.dataset.extraSlot] = Number(t.value);
+  } else if(t.dataset.dnaProvider !== undefined){
+    const reportIndex = +t.dataset.dnaProvider;
+    S.dnaReports[reportIndex].provider = t.value;
     updateDNAReportPreview();
+    updateDNAReportSummary(reportIndex);
   } else if(t.dataset.dnaDate !== undefined){
-    S.dnaReport.date = t.value;
+    const reportIndex = +t.dataset.dnaDate;
+    S.dnaReports[reportIndex].date = t.value;
     updateDNAReportPreview();
+    updateDNAReportSummary(reportIndex);
   } else if(t.dataset.parentNote !== undefined){
     S.parentNotes[+t.dataset.parentNote] = t.value;
   } else if(t.dataset.grandNote !== undefined){
@@ -775,14 +1326,30 @@ app.addEventListener('change', e=>{
 });
 app.addEventListener('input',e=>{
   const t = e.target;
-  if(t.dataset.dnaRegion !== undefined){
-    S.dnaReport.estimates[+t.dataset.dnaRegion].region = t.value;
+  if(t.dataset.researchCountry !== undefined){
+    S.researchCountry=t.value;
+    const link=app.querySelector('#record-search-link');
+    const query=t.value.trim();
+    if(link){
+      link.hidden=!query;
+      link.href=query?`https://www.google.com/search?q=${encodeURIComponent(`site:familysearch.org/en/wiki/ ${query} genealogy records`)}`:'#';
+    }
+  } else if(t.dataset.dnaRegionReport !== undefined){
+    S.dnaReports[+t.dataset.dnaRegionReport].estimates[+t.dataset.dnaRegionIndex].region = t.value;
     updateDNAReportPreview();
-  } else if(t.dataset.dnaPercent !== undefined){
-    S.dnaReport.estimates[+t.dataset.dnaPercent].percent = t.value;
+  } else if(t.dataset.dnaPercentReport !== undefined){
+    S.dnaReports[+t.dataset.dnaPercentReport].estimates[+t.dataset.dnaPercentIndex].percent = t.value;
     updateDNAReportPreview();
   } else if(t.dataset.context !== undefined){
     S.contextNotes[t.dataset.context] = t.value;
+  } else if(t.dataset.extraRole !== undefined){
+    S.extraFamilyMembers[+t.dataset.extraRole].role = t.value;
+  } else if(t.dataset.factGroup !== undefined){
+    const group = t.dataset.factGroup;
+    const index = +t.dataset.factIndex;
+    const field = t.dataset.factField;
+    S.familyFacts[group][index][field] = t.value;
+    if(field==='place') updatePlaceMapLink(group,index,t.value);
   }
 });
 render();
