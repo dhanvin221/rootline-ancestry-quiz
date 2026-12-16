@@ -562,6 +562,8 @@ function render(){
           <button type="button" id="apply-gedcom">Apply reviewed regions</button>
         </div>`:''}
       </div>
+      <p class="small">Already took a DNA test? You can enter the provider’s reported regions separately; they won’t affect the quiz score.</p>
+      ${dnaReportFormHTML()}
       <div class="nav" style="justify-content:flex-end"><button type="button" class="primary" id="next">Start</button></div>
     </div>`;
   } else if(s.k === 'grand'){
