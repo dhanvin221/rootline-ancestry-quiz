@@ -366,7 +366,7 @@ function parseGedcom(text){
         if(level === 1 && rest.startsWith('FAMC')) current.famc = rest.match(/@([^@]+)@/)?.[1] || '';
         if(level === 1 && rest.startsWith('FAMS')) current.fams = rest.match(/@([^@]+)@/)?.[1] || '';
         if(level === 1 && rest.startsWith('SEX')) current.sex = rest.slice(3).trim();
-        if(level === 1 && rest === 'BIRT') currentPlace = 'birth';
+        if(level === 1) currentPlace = rest === 'BIRT' ? 'birth' : null;
         if(level === 2 && rest.startsWith('PLAC') && currentPlace === 'birth') current.place = rest.slice(4).trim();
       }else if(families.has(current.id)){
         if(level === 1 && rest.startsWith('HUSB')) current.husband = rest.match(/@([^@]+)@/)?.[1] || '';
@@ -436,10 +436,10 @@ function parseRawDna(text){
     const cols = raw.trim().split(/[\t,\s]+/).map(value=>value.trim());
     const rs = (cols[0] || '').toLowerCase();
     if(relevant.has(rs)){
-      const genotype = cols.length >= 5 && /^[ACGT0-]+$/i.test(cols[3] + cols[4])
+      const genotype = cols.length >= 5 && /^[ACGT-]$/i.test(cols[3]) && /^[ACGT-]$/i.test(cols[4])
         ? cols[3].toUpperCase() + cols[4].toUpperCase()
         : (cols[3] || cols[cols.length-1] || '').toUpperCase();
-      markers.set(rs, genotype);
+      if(/^(?:[ACGT]{2}|--)$/.test(genotype)) markers.set(rs, genotype);
     }
   }
   EVIDENCE.dna = [...markers.entries()];
