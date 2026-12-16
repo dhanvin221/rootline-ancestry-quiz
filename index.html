@@ -62,6 +62,10 @@ p{margin:0}
 .tree{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .tree label{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--muted);min-width:0}
 .tree .side{font-weight:700;color:var(--ink);font-size:13px;letter-spacing:.03em;text-transform:uppercase}
+.grandparent-entry,.parent-choice{display:flex;flex-direction:column;gap:8px;min-width:0}
+.grandparent-entry,.parent-choice{border:1px solid var(--line);border-radius:10px;padding:12px}
+.parent-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.parent-choice>strong{font-family:var(--font-display)}
 select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 10px;min-width:0}
 select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .nav{display:flex;justify-content:space-between;gap:12px;margin-top:4px}
@@ -94,7 +98,14 @@ details p{margin-top:8px}
 .file-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .file-row input{max-width:220px;font:inherit;font-size:14px;color:var(--muted)}
 .import-status{font-size:14px;color:var(--muted)}
-@media (max-width:440px){.tree{grid-template-columns:1fr}.card{padding:18px}}
+.parent-notes{display:flex;flex-direction:column;gap:10px;border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--bg)}
+.parent-notes h3{font-weight:700}
+.parent-notes label{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700}
+.parent-notes input{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 10px}
+.parent-notes input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.parent-context{display:flex;flex-direction:column;gap:6px;background:var(--bg);border-radius:10px;padding:14px}
+.parent-context h3{font-weight:700}
+@media (max-width:440px){.tree,.parent-grid{grid-template-columns:1fr}.card{padding:18px}}
 @media (prefers-reduced-motion: no-preference){.bar>i,.row .meter>i{transition:width .4s ease}}
 </style>
 </head>
@@ -133,7 +144,7 @@ const vec = o => R.map(k => o[k] || 0);
 
 const GRAND = [
   {l:'China or Taiwan', v:vec({CHN:1})},
-  {l:'Korea or Japan', v:vec({KJP:1})},
+  {l:'Japan', v:vec({KJP:1})},
   {l:'Mongolia, Buryatia, Kalmykia or Siberia', v:vec({MON:1})},
   {l:'Central Asia (Kazakhstan, Uzbekistan, Kyrgyzstan, Xinjiang…)', v:vec({TUR:.8,MON:.1,MEA:.1})},
   {l:'Thailand, Vietnam, Cambodia, Laos or Myanmar', v:vec({MSE:1})},
@@ -150,7 +161,31 @@ const GRAND = [
   {l:'Indigenous Americas', v:vec({AMR:1})},
   {l:'Latin America or the Caribbean (mixed)', v:vec({AMR:.5,SEU:.35,WAF:.15})},
   {l:'Pacific Islands (Hawaii, Samoa, Tonga, New Zealand Māori…)', v:vec({PAC:1})},
+  {l:'Korea', v:vec({KJP:1})},
+  {l:'Other / not listed', v:null},
   {l:"I don't know", v:null}
+];
+const PARENT_ORIGINS = [
+  {l:'China or Taiwan',v:vec({CHN:1})},
+  {l:'Japan',v:vec({KJP:1})},
+  {l:'Korea',v:vec({KJP:1})},
+  {l:'Mongolia, Buryatia, Kalmykia or Siberia',v:vec({MON:1})},
+  {l:'Central Asia',v:vec({TUR:.8,MON:.1,MEA:.1})},
+  {l:'Mainland Southeast Asia',v:vec({MSE:1})},
+  {l:'Island Southeast Asia',v:vec({ISE:1})},
+  {l:'India (region unspecified)',v:vec({NSA:.5,DSA:.5})},
+  {l:'North India, Pakistan, Bangladesh or Nepal',v:vec({NSA:1})},
+  {l:'South India or Sri Lanka',v:vec({DSA:1})},
+  {l:'Northwestern Europe',v:vec({NWE:1})},
+  {l:'Eastern Europe & Slavic',v:vec({EEU:1})},
+  {l:'Southern Europe',v:vec({SEU:1})},
+  {l:'Middle East & North Africa',v:vec({MEA:1})},
+  {l:'West, Central or Southern Africa',v:vec({WAF:1})},
+  {l:'East Africa or the Horn of Africa',v:vec({EAF:1})},
+  {l:'Indigenous Americas',v:vec({AMR:1})},
+  {l:'Latin America or the Caribbean (mixed)',v:vec({AMR:.5,SEU:.35,WAF:.15})},
+  {l:'Pacific Islands',v:vec({PAC:1})},
+  {l:'Other / not listed',v:null}
 ];
 const GRAND_LABELS = ['Grandparent 1','Grandparent 2','Grandparent 3','Grandparent 4'];
 
@@ -256,7 +291,13 @@ const QCOUNT = STEPS.length - 2;
 
 /* ---------- State ---------- */
 let step = 0;
-const S = {grand:[-1,-1,-1,-1], lang:new Set(), trad:new Set(), trait:{}};
+const S = {
+  grand:[[-1,-1],[-1,-1],[-1,-1],[-1,-1]],
+  parents:[[-1,-1],[-1,-1]],
+  parentNotes:['',''],
+  grandNotes:['','','',''],
+  lang:new Set(), trad:new Set(), trait:{}
+};
 const EVIDENCE = {type:null, summary:'', dna:[], gedcomPeople:[], gedcomFamilies:[], personId:'', proposals:null};
 
 /* ---------- Scoring ---------- */
@@ -264,7 +305,7 @@ function grandIndexFromPlace(place){
   const text = (place || '').toLowerCase();
   const groups = [
     [/china|taiwan|hong kong|macau/,0],
-    [/japan|korea|korean/,1],
+    [/japan/,1],
     [/mongolia|buryatia|kalmykia|siberia|yakutia/,2],
     [/kazakh|uzbek|kyrgyz|turkmen|tajik|xinjiang|central asia|uyghur/,3],
     [/thailand|vietnam|cambodia|laos|myanmar|burma/,4],
@@ -279,7 +320,8 @@ function grandIndexFromPlace(place){
     [/nigeria|ghana|congo|south africa|angola|cameroon|zambia|zimbabwe|botswana|namibia|senegal|west africa|central africa/,13],
     [/ethiopia|somalia|kenya|tanzania|uganda|eritrea|djibouti|horn of africa|east africa/,14],
     [/native american|indigenous|mexico|guatemala|honduras|belize|nicaragua|costa rica|panama|peru|bolivia|ecuador|colombia|venezuela|brazil|chile|argentina|uruguay|paraguay/,16],
-    [/hawaii|samoa|tonga|maori|māori|fiji|melanesia|polynesia|micronesia|pacific/,17]
+    [/hawaii|samoa|tonga|maori|māori|fiji|melanesia|polynesia|micronesia|pacific/,17],
+    [/korea|korean/,18]
   ];
   for(const [pattern,index] of groups){
     if(pattern.test(text)) return index;
@@ -367,7 +409,7 @@ function applyGedcomReview(){
   const selects = [...app.querySelectorAll('[data-gedcom-region]')];
   if(selects.length !== 4) return;
   selects.forEach((select,index)=>{
-    S.grand[index] = Number(select.value);
+    S.grand[index] = [Number(select.value),-1];
   });
   EVIDENCE.summary = 'GEDCOM suggestions were reviewed and applied. Birth places may not reflect where someone grew up or their family origins.';
   EVIDENCE.proposals = null;
@@ -393,7 +435,7 @@ function parseRawDna(text){
   }
   EVIDENCE.dna = [...markers.entries()];
   EVIDENCE.type = 'dna';
-  EVIDENCE.summary = `Raw-DNA file loaded locally: ${markers.size} ancestry-related marker${markers.size===1?'':'s'} found. The quiz does not treat a small marker panel as a DNA ancestry estimate.`;
+  EVIDENCE.summary = `Raw-DNA file loaded locally: ${markers.size} of 5 selected trait-associated markers found. These markers do not produce an ancestry estimate.`;
 }
 
 function traitSignalWeights(){
@@ -424,13 +466,37 @@ function traitSignalWeights(){
   const sum = ex.reduce((a,b)=>a+b,0);
   return ex.map(x => 0.92*x/sum + 0.08/R.length);
 }
+function selectedRegionDistribution(selections, options){
+  const selected = selections.filter(index=>
+    Number.isInteger(index) && index>=0 && index<options.length && options[index].v
+  );
+  if(!selected.length) return null;
+  const distribution = R.map(()=>0);
+  selected.forEach(index=>{
+    options[index].v.forEach((value,region)=>{ distribution[region]+=value/selected.length; });
+  });
+  return distribution;
+}
 function compute(){
   const signals = traitSignalWeights();
-  const known = S.grand.filter(i => i >= 0 && GRAND[i].v);
-  const unknown = 4 - known.length;
   const K = R.map(()=>0);
-  known.forEach(i => GRAND[i].v.forEach((x,j)=>{ K[j] += x/4; }));
-  R.forEach((_,j)=>{ K[j] += (unknown/4)*signals[j]; });
+  let knownParents = 0;
+  let knownGrandparents = 0;
+  for(let parent=0;parent<2;parent++){
+    const parentDistribution = selectedRegionDistribution(S.parents[parent],PARENT_ORIGINS);
+    const parentWeight = parentDistribution ? 0.25 : 0;
+    if(parentDistribution){
+      knownParents++;
+      parentDistribution.forEach((value,region)=>{ K[region]+=parentWeight*value; });
+    }
+    const grandparentWeight = parentDistribution ? 0.125 : 0.25;
+    for(let offset=0;offset<2;offset++){
+      const grandparentDistribution = selectedRegionDistribution(S.grand[parent*2+offset],GRAND);
+      const distribution = grandparentDistribution || signals;
+      if(grandparentDistribution) knownGrandparents++;
+      distribution.forEach((value,region)=>{ K[region]+=grandparentWeight*value; });
+    }
+  }
   const lam = 0.15;
   const F = R.map((_,j) => (1-lam)*K[j] + lam*signals[j]);
   const sum = F.reduce((a,b)=>a+b,0);
@@ -439,7 +505,7 @@ function compute(){
   const fl = points.map(Math.floor);
   let rest = 100 - fl.reduce((a,b)=>a+b,0);
   points.map((x,i)=>[x-Math.floor(x),i]).sort((a,b)=>b[0]-a[0]).slice(0,rest).forEach(([,i])=>fl[i]++);
-  return {points:fl, known:known.length, unknown};
+  return {points:fl, knownParents, knownGrandparents};
 }
 
 /* ---------- Rendering ---------- */
@@ -490,12 +556,35 @@ function render(){
       <div class="nav" style="justify-content:flex-end"><button type="button" class="primary" id="next">Start</button></div>
     </div>`;
   } else if(s.k === 'grand'){
-    const sel = GRAND_LABELS.map((lab,i)=>`<label><span class="side">${lab}</span><span>Where did they grow up?</span>
-      <select id="g${i}" data-g="${i}"><option value="-2">Choose…</option>${GRAND.map((g,j)=>`<option value="${j}" ${S.grand[i]===j?'selected':''}>${esc(g.l)}</option>`).join('')}</select></label>`).join('');
+    const optionList = (options,selectedIndex)=>options.map((option,index)=>`<option value="${index}" ${selectedIndex===index?'selected':''}>${esc(option.l)}</option>`).join('');
+    const grandparentEntries = GRAND_LABELS.map((label,index)=>`<div class="grandparent-entry">
+      <span class="side">${label}</span>
+      <label for="g${index}">Known family origin or where they grew up
+        <select id="g${index}" data-g="${index}"><option value="-1" ${S.grand[index][0]===-1?'selected':''}>Choose…</option>${optionList(GRAND,S.grand[index][0])}</select></label>
+      <label for="g${index}-extra">Additional background (optional)
+        <select id="g${index}-extra" data-g-extra="${index}"><option value="-1" ${S.grand[index][1]===-1?'selected':''}>No additional background</option>${optionList(GRAND.slice(0,-1),S.grand[index][1])}</select></label>
+      <label for="grand-note-${index}">Other background / nationality (optional note)
+        <input id="grand-note-${index}" data-grand-note="${index}" type="text" value="${escAttr(S.grandNotes[index])}" placeholder="Add a detail not listed above" autocomplete="off"></label>
+    </div>`).join('');
+    const parentEntries = [0,1].map(index=>`<div class="parent-choice">
+      <strong>Parent ${index+1}</strong>
+      <label for="parent-region-${index}">Background or origin
+        <select id="parent-region-${index}" data-parent-region="${index}"><option value="-1" ${S.parents[index][0]===-1?'selected':''}>No parent entry</option>${optionList(PARENT_ORIGINS,S.parents[index][0])}</select></label>
+      <label for="parent-region-${index}-extra">Additional background (optional)
+        <select id="parent-region-${index}-extra" data-parent-extra="${index}"><option value="-1" ${S.parents[index][1]===-1?'selected':''}>No additional background</option>${optionList(PARENT_ORIGINS,S.parents[index][1])}</select></label>
+      <label for="parent-note-${index}">Other background / nationality (optional note)
+        <input id="parent-note-${index}" data-parent-note="${index}" type="text" value="${escAttr(S.parentNotes[index])}" placeholder="${index===0?'e.g., Indian / South Asian':'e.g., Japanese'}" autocomplete="off"></label>
+    </div>`).join('');
     h = progress() + `<div class="card"><h2>Where did your four grandparents grow up?</h2>
-      <p class="hint">Known grandparent regions anchor the quiz more than the other answers. Choose “I don’t know” if needed; the answer model will fill that gap, but it cannot verify your ancestry.</p>
+      <p class="hint">Choose up to two region categories for each person. “Other / not listed” and the note fields let you record identities or nationalities that don’t fit a region category; free-text notes are not scored.</p>
       ${EVIDENCE.summary?`<div class="why"><b>Local evidence:</b> ${esc(EVIDENCE.summary)}</div>`:''}
-      <div class="tree">${sel}</div>${nav(S.grand.every(x=>x!==-1&&x!==-2))}</div>`;
+      <div class="tree">${grandparentEntries}</div>
+      <div class="parent-notes">
+        <h3>Parents</h3>
+        <p class="small">Mapped parent and grandparent region selections both contribute. When at least one mapped parent region is selected, it contributes 25 points and that parent’s two grandparents contribute 12.5 points each. If no mapped parent region is selected, the two grandparents contribute 25 points each. This keeps each side at 50 points instead of double-counting it. It is a quiz weighting rule, not a validated ancestry model. Nationality and ancestry are different; use the note fields for identity details.</p>
+        <div class="parent-grid">${parentEntries}</div>
+      </div>
+      ${nav(S.grand.every(x=>x[0]>=0))}</div>`;
   } else if(s.k === 'lang' || s.k === 'trad'){
     const isL = s.k==='lang', list = isL?LANG:TRAD, set = isL?S.lang:S.trad;
     h = progress() + `<div class="card"><h2>${isL?'Which languages did your grandparents speak at home?':'Which of these show up in your family’s everyday life?'}</h2>
@@ -518,8 +607,8 @@ function render(){
 
 function answerCoverage(r){
   return {
-    t:`${r.known} of 4 grandparent entries assigned to a region`,
-    d:'This describes how much family-location information you entered. It does not measure the accuracy of the quiz.'
+    t:`${r.knownParents} parent and ${r.knownGrandparents} grandparent entries mapped`,
+    d:'This describes input coverage only. It does not measure the accuracy of the quiz.'
   };
 }
 function resultHTML(){
@@ -542,6 +631,29 @@ function resultHTML(){
     callout = `<div class="callout"><h3>Small combined Mongolic or Central Asian quiz signal: ${mongolic} points</h3><p>This is a weak signal from the quiz, not evidence that you have ancestry from this region.</p></div>`;
   }
   const coverage = answerCoverage(r);
+  const familyEntries = [
+    ...[0,1].map(index=>({
+      label:`Parent ${index+1}`,
+      selections:S.parents[index],
+      options:PARENT_ORIGINS,
+      note:S.parentNotes[index]
+    })),
+    ...GRAND_LABELS.map((label,index)=>({
+      label,
+      selections:S.grand[index],
+      options:GRAND,
+      note:S.grandNotes[index]
+    }))
+  ].filter(entry=>entry.selections.some(index=>index>=0)||entry.note.trim());
+  const familyContext = familyEntries.map(entry=>{
+    const labels = entry.selections
+      .filter(index=>Number.isInteger(index)&&index>=0&&index<entry.options.length)
+      .map(index=>entry.options[index].l);
+    const details = [];
+    if(labels.length) details.push(esc(labels.join(' + ')));
+    if(entry.note.trim()) details.push(`Note: ${esc(entry.note.trim())} · not scored`);
+    return `<p><b>${entry.label}:</b> ${details.join('; ')}</p>`;
+  }).join('');
   const bar = main.map(x=>`<div style="flex:${x.p};background:${REG[x.k].color}" title="${REG[x.k].name}: ${x.p} quiz signal points"></div>`).join('');
   const rows = main.map(x=>`<div class="row"><span class="sw" style="background:${REG[x.k].color}"></span><span class="nm">${REG[x.k].name}</span><span class="pc">${x.p} points</span>
     <span class="sub">${REG[x.k].sub}</span><div class="meter"><i style="width:${x.p}%;background:${REG[x.k].color}"></i></div></div>`).join('');
@@ -553,16 +665,17 @@ function resultHTML(){
     <div class="rows">${rows}</div>
     ${trace.length?`<p class="small">Very small quiz signals under 3 points: ${trace.map(x=>SHORT[x.k]+' ('+x.p+' points)').join(', ')}. These are not evidence of trace ancestry.</p>`:''}
     ${callout}
+    ${familyEntries.length?`<div class="parent-context"><h3>Family background entered</h3>${familyContext}<p class="small">Mapped parent and grandparent region choices contribute to the quiz points. Free-text notes and “Other / not listed” entries are not mapped to a region.</p></div>`:''}
     <div class="trust"><span class="small">Grandparent answer coverage</span><b>${coverage.t}</b><span>${coverage.d}</span></div>
     <details><summary>How this was calculated</summary>
-      <p>The app combines your selected grandparent regions with heuristic weights for answers about languages, customs and traits. It normalizes the result to 100 points so categories can be compared. The 100-point scale is only a display convention; it is not a percentage of ancestry or a probability.</p>
-      <p>Unknown grandparent entries are filled using the same weak answer model. The weights and many regional frequencies are not calibrated against a representative validation sample, so the ranking should be treated as an exploratory quiz output only.</p></details>
+      <p>The app combines mapped parent and grandparent regions with heuristic weights for answers about languages, customs and traits. When a parent has at least one mapped region selected, that entry contributes 25 points and their two grandparents contribute 12.5 points each. If no mapped parent region is selected, those grandparents contribute 25 points each. This is a balancing rule, not a genetic inheritance calculation. It normalizes the result to 100 points for display; these are not ancestry percentages or probabilities.</p>
+      <p>Unknown or unmapped entries use the same weak answer model. The weights and many regional frequencies are not calibrated against a representative validation sample, so the ranking is exploratory only.</p></details>
     <details><summary>Would a DNA test add another view?</summary>
       <p>A DNA test is optional. It can suggest genetic relatives and compare your DNA with a company’s reference groups, but its regional estimates are not a definitive family tree. Nearby groups may be combined or relabelled as reference panels change. Written records can establish named relationships and places; DNA is a separate kind of evidence.</p></details>
     <details><summary>Evidence quality &amp; local data</summary>
       ${EVIDENCE.summary?`<p><b>Imported evidence:</b> ${esc(EVIDENCE.summary)}</p>`:'<p><b>No local file imported:</b> The estimate used grandparents, language, customs and visible traits only.</p>'}
-      ${EVIDENCE.dna.length?`<p><b>Raw-DNA markers found:</b> ${EVIDENCE.dna.map(([rs,genotype])=>esc(rs)+' ('+esc(genotype)+')').join(', ')}</p>
-      <p>These markers are checks for known trait variants, not an ancestry reference panel. A small consumer-DNA panel cannot replace a population-genetics model.</p>`:''}
+      ${EVIDENCE.dna.length?`<p><b>Raw-DNA markers found locally:</b> ${EVIDENCE.dna.map(([rs,genotype])=>esc(rs)+' ('+esc(genotype)+')').join(', ')}</p>
+      <p>These are selected variants associated with traits, not an ancestry reference panel. They do not affect the quiz points and cannot establish ancestry.</p>`:''}
       <p><b>Strongest evidence:</b> four verified grandparent birth places, followed by a documented family tree and multiple independent records.</p>
       <p><b>Useful context:</b> languages and surnames can indicate family history but are not proof of ancestry.</p>
       <p><b>Weakest evidence:</b> appearance and self-reported trait frequencies, especially for admixed people and neighbours with overlapping populations.</p></details>
@@ -575,6 +688,7 @@ function resultHTML(){
       <p><b>Measured genotype data (1000 Genomes Project, via Ensembl):</b> dry earwax (ABCC11), alcohol flush (ALDH2), milk tolerance (LCT), eye colour at its main gene (HERC2) and shovel-shaped teeth (EDAR, which drives the trait). I converted gene-variant frequencies into the visible trait, assuming the usual genetic ratios. Examples: dry earwax is about 94% in Beijing Han but 71% in southern Han, 77% in Japanese, 40% in Vietnamese, 29% in Dai (Yunnan), 14–32% in South Asians and 1–6% in Europeans. About 29% of Beijing Han carry the flush variant, against 47% of southern Han and 42% of Japanese.</p>
       <p><b>Other published figures:</b> ABO blood type (national averages), Mongolian blue spot (Mongolian newborns 91%, Kazakh 65%, Thai 67%), lactase persistence in Central Asia, shovel-shaped teeth in Nepal.</p>
       <p><b>Still my estimates:</b> hair, sun reaction, monolids and family blood conditions, plus every figure for groups the project didn’t sample: Korean, Mongolic, Turkic, Island Southeast Asian, Middle Eastern, East African, Pacific and Eastern European. Those regions borrow from their nearest measured neighbour. The measured samples are single cities, so they stand in for much larger regions.</p>
+      <p>Population reference data is not the same as a consumer DNA test. The <a href="https://www.internationalgenome.org/1000-genomes-summary" target="_blank" rel="noopener">1000 Genomes Project</a> provides public genotypes for 2,504 people across 26 populations, useful for allele-frequency references but not a comprehensive set of observed personal traits. The <a href="https://biobank.ndph.ox.ac.uk/showcase/field.cgi?id=1717" target="_blank" rel="noopener">UK Biobank skin-colour field</a> documents a self-reported trait from over 500,000 participants. UK Biobank pairs extensive phenotype data with genomic data, but individual-level data is governed and is not a public consumer dataset. We should use only appropriately licensed, consented, aggregate evidence—not scrape identifiable DNA-test results or social posts.</p>
       <p>Sources: <a href="https://rest.ensembl.org/variation/human/rs17822931?pops=1;content-type=application/json" target="_blank" rel="noopener">ABCC11</a>, <a href="https://rest.ensembl.org/variation/human/rs671?pops=1;content-type=application/json" target="_blank" rel="noopener">ALDH2</a>, <a href="https://rest.ensembl.org/variation/human/rs4988235?pops=1;content-type=application/json" target="_blank" rel="noopener">LCT</a>, <a href="https://rest.ensembl.org/variation/human/rs3827760?pops=1;content-type=application/json" target="_blank" rel="noopener">EDAR</a>, <a href="https://rest.ensembl.org/variation/human/rs12913832?pops=1;content-type=application/json" target="_blank" rel="noopener">HERC2</a>, <a href="https://pubmed.ncbi.nlm.nih.gov/7028354/" target="_blank" rel="noopener">Mongolian spot study</a>, <a href="https://en.wikipedia.org/wiki/Blood_type_distribution_by_country" target="_blank" rel="noopener">blood type by country</a>, <a href="https://en.wikipedia.org/wiki/Lactase_persistence" target="_blank" rel="noopener">lactase persistence</a>, <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7580445/" target="_blank" rel="noopener">Nepal dental traits</a>.</p></details>
     <details><summary>Check your family tree with real records</summary>
       <p>You can research your family without a DNA test. Start with what relatives remember, then verify each generation with records. A long history in one county or region can be meaningful family history, even when it does not identify a precise genetic percentage.</p>
@@ -621,7 +735,10 @@ app.addEventListener('click', e=>{
     render();
   }
   else if(id==='restart'){
-    S.grand=[-1,-1,-1,-1]; S.lang.clear(); S.trad.clear(); S.trait={};
+    S.grand=[[-1,-1],[-1,-1],[-1,-1],[-1,-1]];
+    S.parents=[[-1,-1],[-1,-1]];
+    S.parentNotes=['','']; S.grandNotes=['','','',''];
+    S.lang.clear(); S.trad.clear(); S.trait={};
     EVIDENCE.type=null; EVIDENCE.summary=''; EVIDENCE.dna=[]; EVIDENCE.gedcomPeople=[]; EVIDENCE.gedcomFamilies=[]; EVIDENCE.personId=''; EVIDENCE.proposals=null; go(0);
   } else if(id==='copy'){
     const msg = document.getElementById('copied');
@@ -632,13 +749,23 @@ app.addEventListener('click', e=>{
 });
 app.addEventListener('change', e=>{
   const t = e.target;
-  if(t.id === 'gedcom-person'){
+  if(t.dataset.parentNote !== undefined){
+    S.parentNotes[+t.dataset.parentNote] = t.value;
+  } else if(t.dataset.grandNote !== undefined){
+    S.grandNotes[+t.dataset.grandNote] = t.value;
+  } else if(t.dataset.parentRegion !== undefined){
+    S.parents[+t.dataset.parentRegion][0] = Number(t.value);
+  } else if(t.dataset.parentExtra !== undefined){
+    S.parents[+t.dataset.parentExtra][1] = Number(t.value);
+  } else if(t.id === 'gedcom-person'){
     EVIDENCE.personId = t.value;
     EVIDENCE.proposals = null;
     render();
   } else if(t.dataset.g !== undefined){
-    S.grand[+t.dataset.g] = +t.value === -2 ? -1 : +t.value;
-    document.getElementById('next').disabled = !S.grand.every(x=>x>=0);
+    S.grand[+t.dataset.g][0] = Number(t.value);
+    document.getElementById('next').disabled = !S.grand.every(x=>x[0]>=0);
+  } else if(t.dataset.gExtra !== undefined){
+    S.grand[+t.dataset.gExtra][1] = Number(t.value);
   } else if(t.dataset.m){
     const set = t.dataset.m==='lang' ? S.lang : S.trad;
     t.checked ? set.add(+t.value) : set.delete(+t.value);
