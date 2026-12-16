@@ -74,16 +74,11 @@ button.primary{background:var(--accent);color:var(--accent-ink);border-color:var
 button:disabled{opacity:.4;cursor:not-allowed}
 button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .notice{border-left:4px solid var(--accent);padding:2px 0 2px 14px;color:var(--muted);font-size:15px}
-.stack{display:flex;height:34px;border-radius:8px;overflow:hidden;gap:2px;background:var(--card)}
-.stack>div{min-width:3px}
 .rows{display:flex;flex-direction:column;gap:14px}
 .row{display:grid;grid-template-columns:14px 1fr auto;gap:4px 10px;align-items:center}
 .row .sw{width:14px;height:14px;border-radius:4px}
 .row .nm{font-weight:700}
-.row .pc{font-variant-numeric:tabular-nums;font-weight:700}
 .row .sub{grid-column:2/4;font-size:14px;color:var(--muted)}
-.row .meter{grid-column:2/4;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
-.row .meter>i{display:block;height:100%;border-radius:3px}
 .callout{background:var(--soft);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:6px}
 .callout h3{font-weight:700}
 .trust{display:flex;flex-direction:column;gap:4px;font-size:15px}
@@ -359,46 +354,35 @@ function parseRawDna(text){
   EVIDENCE.summary = `Raw-DNA file loaded locally: ${markers.size} of 5 selected trait-associated markers found. These markers do not produce an ancestry estimate.`;
 }
 
-function selectedRegionDistribution(selections, options){
-  const selected = selections.filter(index=>
-    Number.isInteger(index) && index>=0 && index<options.length && options[index].v
-  );
-  if(!selected.length) return null;
-  const distribution = R.map(()=>0);
-  selected.forEach(index=>{
-    options[index].v.forEach((value,region)=>{ distribution[region]+=value/selected.length; });
-  });
-  return distribution;
+function selectedRegionKeys(selections, options){
+  const regions = new Set();
+  for(const index of selections){
+    if(!Number.isInteger(index)||index<0||index>=options.length) continue;
+    const mapping = options[index].v;
+    if(!mapping) continue;
+    mapping.forEach((value,region)=>{ if(value>0) regions.add(R[region]); });
+  }
+  return [...regions];
 }
 function compute(){
-  const K = R.map(()=>0);
+  const sources = new Map(R.map(key=>[key,new Set()]));
   let knownParents = 0;
   let knownGrandparents = 0;
-  let knownWeight = 0;
   for(let parent=0;parent<2;parent++){
-    const parentDistribution = selectedRegionDistribution(S.parents[parent],PARENT_ORIGINS);
-    if(parentDistribution){
-      knownParents++;
-      knownWeight += 0.25;
-      parentDistribution.forEach((value,region)=>{ K[region]+=0.25*value; });
-    }
-    const grandparentWeight = parentDistribution ? 0.125 : 0.25;
+    const parentRegions = selectedRegionKeys(S.parents[parent],PARENT_ORIGINS);
+    if(parentRegions.length) knownParents++;
+    parentRegions.forEach(key=>sources.get(key).add(`Parent ${parent+1}`));
     for(let offset=0;offset<2;offset++){
-      const grandparentDistribution = selectedRegionDistribution(S.grand[parent*2+offset],GRAND);
-      if(grandparentDistribution){
-        knownGrandparents++;
-        knownWeight += grandparentWeight;
-        grandparentDistribution.forEach((value,region)=>{ K[region]+=grandparentWeight*value; });
-      }
+      const index = parent*2+offset;
+      const grandparentRegions = selectedRegionKeys(S.grand[index],GRAND);
+      if(grandparentRegions.length) knownGrandparents++;
+      grandparentRegions.forEach(key=>sources.get(key).add(GRAND_LABELS[index]));
     }
   }
-  if(!knownWeight) return {points:null,knownParents,knownGrandparents,knownWeight};
-  const points = K.map(value=>100*value/knownWeight);
-  // largest remainder rounding to 100
-  const fl = points.map(Math.floor);
-  let rest = 100 - fl.reduce((a,b)=>a+b,0);
-  points.map((x,i)=>[x-Math.floor(x),i]).sort((a,b)=>b[0]-a[0]).slice(0,rest).forEach(([,i])=>fl[i]++);
-  return {points:fl, knownParents, knownGrandparents, knownWeight};
+  const origins = R
+    .map(key=>({key,sources:[...sources.get(key)]}))
+    .filter(origin=>origin.sources.length);
+  return {origins,knownParents,knownGrandparents};
 }
 
 /* ---------- Rendering ---------- */
@@ -427,7 +411,7 @@ function render(){
     h = `<div class="card">
       <h1>Summarize your family origins</h1>
       <p>Enter known origins for parents and grandparents, or review a DNA provider’s own report. Rootline summarizes only mapped family-origin entries; it does not infer ancestry from appearance, surnames, language or customs.</p>
-      <div class="notice"><b>This is a family-history summary, not an ancestry test.</b> Display points are normalized from the origins you enter; they are not DNA percentages, probabilities or measures of confidence.</div>
+      <div class="notice"><b>This is a family-history summary, not an ancestry test.</b> It lists mapped origins you entered and which family members they came from. It does not calculate genetic percentages, probabilities or confidence.</div>
       <div class="import-panel">
         <strong>Review a family-tree or DNA file (optional)</strong>
         <p class="small">Files are read in this browser and never uploaded. GEDCOM birthplace suggestions need your review. A raw-DNA import only lists five selected trait-associated markers; it does not estimate ancestry or change the family-origin summary.</p>
@@ -471,12 +455,12 @@ function render(){
         <input id="parent-note-${index}" data-parent-note="${index}" type="text" value="${escAttr(S.parentNotes[index])}" placeholder="${index===0?'e.g., Indian / South Asian':'e.g., Japanese'}" autocomplete="off"></label>
     </div>`).join('');
     h = progress() + `<div class="card"><h2>Where did your four grandparents grow up?</h2>
-      <p class="hint">Choose up to two origin categories per person; use the additional selection for a mixed background. Select “I don’t know” when needed. Unlisted origins can go in the note field and won’t be mapped or scored.</p>
+      <p class="hint">Choose up to two origin categories per person; use the additional selection for a mixed background. Select “I don’t know” when needed. Unlisted origins can go in the note field and won’t be assigned a region category.</p>
       ${EVIDENCE.summary?`<div class="why"><b>Local evidence:</b> ${esc(EVIDENCE.summary)}</div>`:''}
       <div class="tree">${grandparentEntries}</div>
       <div class="parent-notes">
         <h3>Parents</h3>
-        <p class="small">Mapped parent and grandparent origins are summarized with fixed input weights: a mapped parent entry is 25 points; each of that parent’s grandparents is 12.5 points. If no mapped parent origin is entered, each grandparent is 25 points. This avoids adding a parent on top of a full set of grandparents, but is not a genetic inheritance model. Nationality and ancestry are different; use notes for identity details.</p>
+        <p class="small">The summary lists parent and grandparent selections as family-history entries without combining them into percentages. Nationality and ancestry are different; use notes for identity details that don’t fit the origin categories.</p>
         <div class="parent-grid">${parentEntries}</div>
       </div>
       <div class="parent-notes">
@@ -523,7 +507,7 @@ function dnaReportPreviewHTML(){
       ? `<p>${esc(provider)}${date}</p>${estimates.map(estimate=>`<p>${esc(estimate.region.trim())}: ${esc(estimate.percent.trim())}%</p>`).join('')}`
       : '<p>No complete region estimates entered yet.</p>'}
     ${incomplete?'<p class="dna-report-error" role="alert">Complete each entered region and a percentage from 0 to 100, or remove that row.</p>':''}
-    <p class="small">Entered by you from your report; not verified, not uploaded, and not combined with family-origin points.</p>
+    <p class="small">Entered by you from your report; not verified, not uploaded, and not combined with the family-origin summary.</p>
   </div>`;
 }
 function dnaReportFormHTML(){
@@ -564,10 +548,7 @@ function updateDNAReportPreview(){
 }
 function resultHTML(){
   const r = compute();
-  const order = r.points
-    ? R.map((k,i)=>({k,p:r.points[i]})).filter(x=>x.p>0).sort((a,b)=>b.p-a.p)
-    : [];
-  const head = r.points ? 'Mapped family-origin entries' : 'Not enough mapped family-origin information';
+  const head = r.origins.length ? 'Mapped family-origin entries' : 'Not enough mapped family-origin information';
   const coverage = answerCoverage(r);
   const familyEntries = [
     ...[0,1].map(index=>({
@@ -596,30 +577,31 @@ function resultHTML(){
     .filter(field=>S.contextNotes[field.id].trim())
     .map(field=>`<p><b>${field.label}:</b> ${esc(S.contextNotes[field.id].trim())}</p>`)
     .join('');
-  const bar = order.map(x=>`<div style="flex:${x.p};background:${REG[x.k].color}" title="${REG[x.k].name}: ${x.p} family-origin input points"></div>`).join('');
-  const rows = order.map(x=>`<div class="row"><span class="sw" style="background:${REG[x.k].color}"></span><span class="nm">${REG[x.k].name}</span><span class="pc">${x.p} points</span>
-    <span class="sub">${REG[x.k].sub}</span><div class="meter"><i style="width:${x.p}%;background:${REG[x.k].color}"></i></div></div>`).join('');
+  const rows = r.origins.map(origin=>`<div class="row">
+    <span class="sw" style="background:${REG[origin.key].color}"></span>
+    <span class="nm">${REG[origin.key].name}</span>
+    <span class="sub">${REG[origin.key].sub} · Entered for: ${origin.sources.join(', ')}</span>
+  </div>`).join('');
   return `<div class="card">
-    <p class="small">${r.points?'Mapped family-origin inputs · 100 display points':'Family-origin summary unavailable'}</p>
+    <p class="small">${r.origins.length?'Family-history entries · no percentages calculated':'Family-origin summary unavailable'}</p>
     <h2>${head}</h2>
-    ${r.points
-      ? `<p class="hint">Points summarize only the mapped parent and grandparent origins you entered. They are not percentages of ancestry, DNA probabilities or confidence estimates.</p>
-        <div class="stack" role="img" aria-label="${order.map(x=>REG[x.k].name+' '+x.p+' family-origin input points').join(', ')}">${bar}</div>
+    ${r.origins.length
+      ? `<p class="hint">These are the broad origin categories you selected, with the parent or grandparent entries shown for each. They are not ancestry estimates.</p>
         <div class="rows">${rows}</div>`
       : `<div class="callout"><h3>There isn’t enough mapped family-origin information to summarize yet.</h3>
         <p>Enter at least one specific parent or grandparent origin. “Other” and “I don’t know” are kept as context, not guessed into a region. You can still enter an actual DNA provider report separately below.</p></div>`}
-    ${familyEntries.length?`<div class="parent-context"><h3>Family origins entered</h3>${familyContext}<p class="small">The summary uses mapped region selections only. Notes and unmapped selections do not affect its points.</p></div>`:''}
+    ${familyEntries.length?`<div class="parent-context"><h3>Family entries</h3>${familyContext}<p class="small">Selections and notes are shown as entered. Unmapped choices and notes are not assigned to a region category.</p></div>`:''}
     ${contextEntries?`<div class="parent-context"><h3>Optional family context · not scored</h3>${contextEntries}</div>`:''}
     <div class="trust"><span class="small">Mapped-entry coverage</span><b>${coverage.t}</b><span>${coverage.d}</span></div>
     <details><summary>How this was calculated</summary>
-      <p>Mapped parent and grandparent origin entries are assigned fixed input weights: a parent contributes 25 points and each of that parent’s grandparents contributes 12.5; without a mapped parent entry, each grandparent contributes 25. Only mapped entries count. The points are normalized to 100 for display and describe entered family history, not genetic inheritance or ancestry percentages.</p></details>
+      <p>Each row groups the broad region category selected for one or more parents or grandparents and lists those family entries. No family-line weights, ancestry percentages or DNA probabilities are calculated. Unmapped choices remain visible in the family entries but are not assigned a region category.</p></details>
     ${dnaReportFormHTML()}
     <details><summary>Would a DNA test add another view?</summary>
       <p>Use the provider’s own report above if you have one. Consumer DNA estimates use many genetic markers and company-specific reference groups; they are not the same as a family tree, and nearby groups can be combined or relabelled when reference panels change. <a href="https://www.23andme.org/en-int/ancestry/ancestry-composition-guide/" target="_blank" rel="noopener">23andMe’s methodology overview</a> explains why a handful of raw-DNA markers cannot reproduce a full ancestry analysis. Written records can establish named relationships and places; DNA is a separate kind of evidence.</p></details>
     <details><summary>Evidence quality &amp; local data</summary>
       ${EVIDENCE.summary?`<p><b>Imported evidence:</b> ${esc(EVIDENCE.summary)}</p>`:'<p><b>No local file imported:</b> This summary is based only on mapped parent and grandparent origins entered above.</p>'}
       ${EVIDENCE.dna.length?`<p><b>Raw-DNA markers found locally:</b> ${EVIDENCE.dna.map(([rs,genotype])=>esc(rs)+' ('+esc(genotype)+')').join(', ')}</p>
-      <p>These five selected calls are not an ancestry reference panel and are not interpreted as trait or ancestry predictions. They do not affect the family-origin points.</p>`:''}
+      <p>These five selected calls are not an ancestry reference panel and are not interpreted as trait or ancestry predictions. They do not affect the family-origin summary.</p>`:''}
       <p><b>Strongest evidence:</b> four verified grandparent birth places, followed by a documented family tree and multiple independent records.</p>
       <p><b>Context only:</b> languages, customs, surnames and observed traits may be meaningful to a family, but are not used to assign origins.</p></details>
     <details><summary>Check it with a DNA or family-history service</summary>
@@ -647,11 +629,8 @@ function resultHTML(){
 }
 function resultText(){
   const r = compute();
-  const order = r.points
-    ? R.map((k,i)=>({k,p:r.points[i]})).filter(x=>x.p>0).sort((a,b)=>b.p-a.p)
-    : [];
-  const summary = r.points
-    ? `Mapped family-origin inputs (display points, not ancestry percentages):\n${order.map(x=>`${REG[x.k].name}: ${x.p} points`).join('\n')}`
+  const summary = r.origins.length
+    ? `Mapped family-origin entries:\n${r.origins.map(origin=>`${REG[origin.key].name}: ${origin.sources.join(', ')}`).join('\n')}`
     : 'Not enough mapped family-origin information to summarize.';
   const context = CONTEXT_FIELDS
     .filter(field=>S.contextNotes[field.id].trim())
