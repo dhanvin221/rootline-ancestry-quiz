@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rootline family-origin summary</title>
-<meta name="description" content="Summarize mapped family origins from parent and grandparent history, or record DNA provider results separately. The app does not infer ancestry from appearance or traits.">
+<meta name="description" content="A simple family-origin list from places you know about your parents and grandparents. Optional family notes and DNA report details stay separate.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232f4bd1'/%3E%3Cpath d='M16 26V15M16 15C16 9 10 9 7 5M16 15c0-6 6-6 9-10' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round'/%3E%3Ccircle cx='7' cy='5' r='2.5' fill='white'/%3E%3Ccircle cx='25' cy='5' r='2.5' fill='white'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -46,10 +46,6 @@ p{margin:0}
 .brand{display:flex;align-items:center;gap:10px;font-family:var(--font-display);font-weight:700;font-size:18px;margin-bottom:22px}
 .brand svg{width:26px;height:26px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px;display:flex;flex-direction:column;gap:18px}
-.progress{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
-.progress .meta{display:flex;justify-content:space-between;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
-.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
-.bar>i{display:block;height:100%;background:var(--accent);border-radius:3px}
 .hint{color:var(--muted);font-size:15px}
 .why{font-size:14px;color:var(--muted);background:var(--bg);border-radius:8px;padding:10px 12px}
 .why b{color:var(--ink)}
@@ -84,7 +80,8 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .trust{display:flex;flex-direction:column;gap:4px;font-size:15px}
 .trust b{font-family:var(--font-display);font-size:19px}
 details{font-size:15px;color:var(--muted)}
-details summary{cursor:pointer;color:var(--ink);font-weight:700}
+details summary{cursor:pointer;color:var(--ink);font-weight:700;font-size:16px;padding:8px 0}
+details summary:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:4px}
 details p{margin-top:8px}
 .actions{display:flex;flex-wrap:wrap;gap:10px}
 .small{font-size:14px;color:var(--muted)}
@@ -110,7 +107,6 @@ details p{margin-top:8px}
 .dna-report-error{color:#a22;font-weight:700}
 @media (max-width:440px){.tree,.parent-grid{grid-template-columns:1fr}.card{padding:18px}}
 @media (max-width:440px){.dna-entry{grid-template-columns:1fr}.dna-entry button{justify-self:start}}
-@media (prefers-reduced-motion: no-preference){.bar>i,.row .meter>i{transition:width .4s ease}}
 </style>
 </head>
 <body>
@@ -129,20 +125,20 @@ const REG = {
   CHN:{name:'Han Chinese & Taiwanese',sub:'China and Taiwan',color:'#E69F00'},
   JPN:{name:'Japanese',sub:'Japan',color:'#F2D14B'},
   KOR:{name:'Korean',sub:'Korea',color:'#E6B800'},
-  MON:{name:'Mongolic & Siberian',sub:'Mongolia, Buryatia, Kalmykia, Siberia',color:'#D55E00'},
-  TUR:{name:'Turkic & Central Asian',sub:'Kazakh, Uzbek, Kyrgyz, Uyghur and neighbours',color:'#A63D00'},
-  MSE:{name:'Mainland Southeast Asian',sub:'Thailand, Vietnam, Cambodia, Laos, Myanmar',color:'#009E73'},
-  ISE:{name:'Island Southeast Asian',sub:'Malaysia, Indonesia, Philippines',color:'#5CCFA6'},
+  MON:{name:'Mongolia & nearby Siberia',sub:'Mongolia, Buryatia, Kalmykia, Siberia',color:'#D55E00'},
+  TUR:{name:'Central Asian',sub:'Kazakhstan, Uzbekistan, Kyrgyzstan, Xinjiang and nearby',color:'#A63D00'},
+  MSE:{name:'Southeast Asian (mainland)',sub:'Thailand, Vietnam, Cambodia, Laos, Myanmar',color:'#009E73'},
+  ISE:{name:'Southeast Asian (islands)',sub:'Malaysia, Indonesia, Philippines',color:'#5CCFA6'},
   NSA:{name:'North Indian & Pakistani',sub:'North India, Pakistan, Bangladesh, Nepal',color:'#CC79A7'},
-  DSA:{name:'South Indian & Sri Lankan',sub:'Dravidian-speaking South India, Sri Lanka',color:'#8E3B7A'},
-  SAS:{name:'South Asian (region unspecified)',sub:'South Asia where a more specific family origin is not known',color:'#B46C9D'},
-  NWE:{name:'Northwestern European',sub:'Britain, Ireland, Scandinavia, Germany, France, Benelux',color:'#0072B2'},
-  EEU:{name:'Eastern European & Slavic',sub:'Poland, Russia, Ukraine, Baltics, Balkans',color:'#6A8FD8'},
+  DSA:{name:'South Indian & Sri Lankan',sub:'South India and Sri Lanka',color:'#8E3B7A'},
+  SAS:{name:'South Asia (place not known)',sub:'Use when a more specific family place is not known',color:'#B46C9D'},
+  NWE:{name:'Northwest European',sub:'Britain, Ireland, Scandinavia, Germany, France, Belgium, Netherlands',color:'#0072B2'},
+  EEU:{name:'Eastern European',sub:'Poland, Russia, Ukraine and nearby countries',color:'#6A8FD8'},
   SEU:{name:'Southern European',sub:'Italy, Spain, Portugal, Greece',color:'#7FD1E8'},
-  MEA:{name:'West Asian & North African',sub:'Arab world, Iran, Turkey, Caucasus, Maghreb',color:'#A6761D'},
+  MEA:{name:'West Asia & North Africa',sub:'Arab world, Iran, Turkey, Caucasus, North Africa',color:'#A6761D'},
   WAF:{name:'West, Central & Southern African',sub:'Nigeria, Ghana, Congo, South Africa and nearby',color:'#6B5BA8'},
-  EAF:{name:'East African & Horn',sub:'Ethiopia, Somalia, Kenya, Tanzania',color:'#9C8AD1'},
-  AMR:{name:'Indigenous American',sub:'Native peoples of North, Central and South America',color:'#7A9A01'},
+  EAF:{name:'East African',sub:'Ethiopia, Somalia, Kenya, Tanzania and nearby',color:'#9C8AD1'},
+  AMR:{name:'Indigenous peoples of the Americas',sub:'Native peoples of North, Central and South America',color:'#7A9A01'},
   PAC:{name:'Pacific Islander',sub:'Hawaii, Samoa, Tonga, Māori, Melanesia',color:'#1BA3A3'}
 };
 const vec = o => R.map(k => o[k] || 0);
@@ -159,16 +155,16 @@ const GRAND = [
   {l:'South India or Sri Lanka', v:vec({DSA:1})},
   {l:'India (region unspecified)', v:vec({SAS:1})},
   {l:'Britain, Ireland, Scandinavia, Germany, France or Benelux', v:vec({NWE:1})},
-  {l:'Eastern Europe (Poland, Russia, Ukraine, Baltics, Balkans)', v:vec({EEU:1})},
+  {l:'Eastern Europe (Poland, Russia, Ukraine and nearby countries)', v:vec({EEU:1})},
   {l:'Southern Europe (Italy, Spain, Portugal, Greece)', v:vec({SEU:1})},
   {l:'West Asia, Iran or North Africa', v:vec({MEA:1})},
   {l:'Turkey or the Caucasus', v:vec({MEA:1})},
   {l:'West, Central or Southern Africa', v:vec({WAF:1})},
   {l:'East Africa or the Horn of Africa', v:vec({EAF:1})},
   {l:'Indigenous Americas', v:vec({AMR:1})},
-  {l:'Latin America or the Caribbean (ancestry varies; record details in notes)', v:null},
+  {l:'Latin America or the Caribbean (add details in the note)', v:null},
   {l:'Pacific Islands (Hawaii, Samoa, Tonga, New Zealand Māori…)', v:vec({PAC:1})},
-  {l:'Other / not listed', v:null},
+  {l:'Somewhere else / not listed', v:null},
   {l:"I don't know", v:null}
 ];
 const PARENT_ORIGINS = [
@@ -182,26 +178,25 @@ const PARENT_ORIGINS = [
   {l:'India (region unspecified)',v:vec({SAS:1})},
   {l:'North India, Pakistan, Bangladesh or Nepal',v:vec({NSA:1})},
   {l:'South India or Sri Lanka',v:vec({DSA:1})},
-  {l:'Northwestern Europe',v:vec({NWE:1})},
-  {l:'Eastern Europe & Slavic',v:vec({EEU:1})},
+  {l:'Northwest Europe',v:vec({NWE:1})},
+  {l:'Eastern Europe',v:vec({EEU:1})},
   {l:'Southern Europe',v:vec({SEU:1})},
   {l:'West Asia & North Africa',v:vec({MEA:1})},
   {l:'West, Central or Southern Africa',v:vec({WAF:1})},
   {l:'East Africa or the Horn of Africa',v:vec({EAF:1})},
   {l:'Indigenous Americas',v:vec({AMR:1})},
-  {l:'Latin America or the Caribbean (ancestry varies; record details in notes)',v:null},
+  {l:'Latin America or the Caribbean (add details in the note)',v:null},
   {l:'Pacific Islands',v:vec({PAC:1})},
-  {l:'Other / not listed',v:null}
+  {l:'Somewhere else / not listed',v:null}
 ];
 const GRAND_LABELS = ['Grandparent 1','Grandparent 2','Grandparent 3','Grandparent 4'];
 
 const CONTEXT_FIELDS = [
-  {id:'languages',label:'Family languages',placeholder:'Languages spoken at home or by relatives'},
+  {id:'languages',label:'Languages spoken in the family',placeholder:'Languages spoken at home or by relatives'},
   {id:'customs',label:'Family customs or traditions',placeholder:'Optional notes about family traditions'},
-  {id:'traits',label:'Observed traits',placeholder:'Optional observations; these are not used to infer ancestry'}
+  {id:'traits',label:'Looks or traits people notice',placeholder:'Optional notes; these do not change the family list'}
 ];
 const STEPS = [{k:'intro'},{k:'grand'},{k:'result'}];
-const QCOUNT = STEPS.length - 2;
 
 /* ---------- State ---------- */
 let step = 0;
@@ -215,7 +210,7 @@ const S = {
 };
 const EVIDENCE = {type:null, summary:'', dna:[], gedcomPeople:[], gedcomFamilies:[], personId:'', proposals:null};
 
-/* ---------- Scoring ---------- */
+/* ---------- Family origin mapping ---------- */
 function grandIndexFromPlace(place){
   const text = (place || '').toLowerCase();
   const groups = [
@@ -317,8 +312,8 @@ function prepareGedcomReview(text){
   EVIDENCE.proposals = null;
   EVIDENCE.type = 'gedcom';
   EVIDENCE.summary = result.people.length
-    ? `GEDCOM loaded locally. Choose the person whose grandparents you want to review.`
-    : 'No individual people were found in this GEDCOM file.';
+    ? 'Family tree file opened on this device. Choose whose grandparents you want to check.'
+    : 'No people were found in this family tree file.';
 }
 
 function applyGedcomReview(){
@@ -327,7 +322,7 @@ function applyGedcomReview(){
   selects.forEach((select,index)=>{
     S.grand[index] = [Number(select.value),-1];
   });
-  EVIDENCE.summary = 'GEDCOM suggestions were reviewed and applied. Birth places may not reflect where someone grew up or their family origins.';
+  EVIDENCE.summary = 'You checked and added the suggested places. A birthplace may differ from where someone grew up or where their family came from.';
   EVIDENCE.proposals = null;
 }
 
@@ -351,7 +346,7 @@ function parseRawDna(text){
   }
   EVIDENCE.dna = [...markers.entries()];
   EVIDENCE.type = 'dna';
-  EVIDENCE.summary = `Raw-DNA file loaded locally: ${markers.size} of 5 selected trait-associated markers found. These markers do not produce an ancestry estimate.`;
+  EVIDENCE.summary = `DNA file opened on this device. Found ${markers.size} of 5 selected markers. These markers cannot show your family origins.`;
 }
 
 function selectedRegionKeys(selections, options){
@@ -391,11 +386,10 @@ const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
 const escAttr = s => esc(s).replace(/"/g,'&quot;');
 
 function progress(){
-  const n = step;
-  return `<div class="progress"><div class="meta"><span>Step ${n} of ${QCOUNT}</span><span>${Math.round(100*(n-1)/QCOUNT)}%</span></div><div class="bar"><i style="width:${100*(n-1)/QCOUNT}%"></i></div></div>`;
+  return '<p class="small">Step 1: Family details</p>';
 }
 function nav(canNext, last){
-  return `<div class="nav"><button type="button" id="back">Back</button><button type="button" class="primary" id="next" ${canNext?'':'disabled'}>${last?'See my results':'Next'}</button></div>`;
+  return `<div class="nav"><button type="button" id="back">Back</button><button type="button" class="primary" id="next" ${canNext?'':'disabled'}>${last?'Show my family list':'Next'}</button></div>`;
 }
 function render(){
   const s = STEPS[step];
@@ -409,28 +403,32 @@ function render(){
         <select id="gedcom-region-${index}" data-gedcom-region><option value="${GRAND.length-1}" ${suggestion<0?'selected':''}>I don’t know / skip this person</option>${options}</select></label>`;
     }).join('') : '';
     h = `<div class="card">
-      <h1>Summarize your family origins</h1>
-      <p>Enter known origins for parents and grandparents, or review a DNA provider’s own report. Rootline summarizes only mapped family-origin entries; it does not infer ancestry from appearance, surnames, language or customs.</p>
-      <div class="notice"><b>This is a family-history summary, not an ancestry test.</b> It lists mapped origins you entered and which family members they came from. It does not calculate genetic percentages, probabilities or confidence.</div>
-      <div class="import-panel">
-        <strong>Review a family-tree or DNA file (optional)</strong>
-        <p class="small">Files are read in this browser and never uploaded. GEDCOM birthplace suggestions need your review. A raw-DNA import only lists five selected trait-associated markers; it does not estimate ancestry or change the family-origin summary.</p>
-        <div class="file-row">
-          <label for="evidence-file">Choose file</label>
-          <input id="evidence-file" type="file" accept=".ged,.txt,.csv">
+      <h1>Learn about your family’s origins</h1>
+      <p>Choose places you know about your parents and grandparents. Rootline will show what you entered and who it came from.</p>
+      <div class="notice"><b>Simple version:</b> This is a family-history helper, not a DNA test. It does not guess from how you look or make ancestry percentages.</div>
+      <p class="small">No sign-in needed. Your answers stay on this device and are not uploaded.</p>
+      <details ${EVIDENCE.summary?'open':''}>
+        <summary>More tools: use a family-tree or DNA file</summary>
+        <div class="import-panel">
+          <strong>Optional file tools</strong>
+          <p class="small">Your file is read on this device and is not uploaded. A family-tree file can suggest birth places, but please check every suggestion. A DNA file only lists five selected markers; it does not give ancestry results.</p>
+          <div class="file-row">
+            <label for="evidence-file">Choose a file</label>
+            <input id="evidence-file" type="file" accept=".ged,.txt,.csv">
+          </div>
+          <p class="import-status" id="import-status" role="status">${EVIDENCE.summary?esc(EVIDENCE.summary):'Family tree: .ged · DNA file: .txt or .csv'}</p>
+          ${EVIDENCE.gedcomPeople.length?`<label for="gedcom-person">Who is this family tree about?</label>
+            <select id="gedcom-person"><option value="">Choose a person…</option>${personOptions}</select>
+            <button type="button" id="preview-gedcom">Show their grandparents</button>`:''}
+          ${EVIDENCE.proposals?`<div class="import-panel">
+            <strong>Check these suggested places</strong>
+            <p class="small">These places came from birth records in the file. The region matches are only suggestions. Check each one before using it, or choose “I don’t know.”</p>
+            <div class="tree">${gedcomReview}</div>
+            <button type="button" id="apply-gedcom">Use checked places</button>
+          </div>`:''}
         </div>
-        <p class="import-status" id="import-status" role="status">${EVIDENCE.summary?esc(EVIDENCE.summary):'Supported: GEDCOM (.ged) and raw-DNA exports (.txt, .csv).'}</p>
-        ${EVIDENCE.gedcomPeople.length?`<label for="gedcom-person">Choose the person this tree is about</label>
-          <select id="gedcom-person"><option value="">Choose a person…</option>${personOptions}</select>
-          <button type="button" id="preview-gedcom">Review their grandparents</button>`:''}
-        ${EVIDENCE.proposals?`<div class="import-panel">
-          <strong>Review the proposed matches</strong>
-          <p class="small">These are birth places read from the tree. Region suggestions are rough text matches; confirm each one only if it reflects the family origin you want to enter. Choose “I don’t know” for any uncertain person.</p>
-          <div class="tree">${gedcomReview}</div>
-          <button type="button" id="apply-gedcom">Apply reviewed regions</button>
-        </div>`:''}
-      </div>
-      <p class="small">Already took a DNA test? Enter the provider’s reported regions separately; they won’t be blended into this family-origin summary.</p>
+      </details>
+      <p class="small">Have a DNA test report? You can copy its results below. They stay separate from your family list.</p>
       ${dnaReportFormHTML()}
       <div class="nav" style="justify-content:flex-end"><button type="button" class="primary" id="next">Start</button></div>
     </div>`;
@@ -438,38 +436,38 @@ function render(){
     const optionList = (options,selectedIndex)=>options.map((option,index)=>`<option value="${index}" ${selectedIndex===index?'selected':''}>${esc(option.l)}</option>`).join('');
     const grandparentEntries = GRAND_LABELS.map((label,index)=>`<div class="grandparent-entry">
       <span class="side">${label}</span>
-      <label for="g${index}">Known family origin or where they grew up
+      <label for="g${index}">Where is this grandparent’s family from?
         <select id="g${index}" data-g="${index}"><option value="-1" ${S.grand[index][0]===-1?'selected':''}>Choose…</option>${optionList(GRAND,S.grand[index][0])}</select></label>
-      <label for="g${index}-extra">Additional background (optional)
-        <select id="g${index}-extra" data-g-extra="${index}"><option value="-1" ${S.grand[index][1]===-1?'selected':''}>No additional background</option>${optionList(GRAND.slice(0,-1),S.grand[index][1])}</select></label>
-      <label for="grand-note-${index}">Other background / nationality (optional note)
-        <input id="grand-note-${index}" data-grand-note="${index}" type="text" value="${escAttr(S.grandNotes[index])}" placeholder="Add a detail not listed above" autocomplete="off"></label>
+      <label for="g${index}-extra">A second family origin (optional)
+        <select id="g${index}-extra" data-g-extra="${index}"><option value="-1" ${S.grand[index][1]===-1?'selected':''}>No second origin</option>${optionList(GRAND.slice(0,-1),S.grand[index][1])}</select></label>
+      <label for="grand-note-${index}">Another detail (optional)
+        <input id="grand-note-${index}" data-grand-note="${index}" type="text" value="${escAttr(S.grandNotes[index])}" placeholder="For example, a country not listed" autocomplete="off"></label>
     </div>`).join('');
     const parentEntries = [0,1].map(index=>`<div class="parent-choice">
       <strong>Parent ${index+1}</strong>
-      <label for="parent-region-${index}">Background or origin
-        <select id="parent-region-${index}" data-parent-region="${index}"><option value="-1" ${S.parents[index][0]===-1?'selected':''}>No parent entry</option>${optionList(PARENT_ORIGINS,S.parents[index][0])}</select></label>
-      <label for="parent-region-${index}-extra">Additional background (optional)
-        <select id="parent-region-${index}-extra" data-parent-extra="${index}"><option value="-1" ${S.parents[index][1]===-1?'selected':''}>No additional background</option>${optionList(PARENT_ORIGINS,S.parents[index][1])}</select></label>
-      <label for="parent-note-${index}">Other background / nationality (optional note)
-        <input id="parent-note-${index}" data-parent-note="${index}" type="text" value="${escAttr(S.parentNotes[index])}" placeholder="${index===0?'e.g., Indian / South Asian':'e.g., Japanese'}" autocomplete="off"></label>
+      <label for="parent-region-${index}">Where is this parent’s family from?
+        <select id="parent-region-${index}" data-parent-region="${index}"><option value="-1" ${S.parents[index][0]===-1?'selected':''}>I don’t know / skip</option>${optionList(PARENT_ORIGINS,S.parents[index][0])}</select></label>
+      <label for="parent-region-${index}-extra">A second family origin (optional)
+        <select id="parent-region-${index}-extra" data-parent-extra="${index}"><option value="-1" ${S.parents[index][1]===-1?'selected':''}>No second origin</option>${optionList(PARENT_ORIGINS,S.parents[index][1])}</select></label>
+      <label for="parent-note-${index}">Another detail (optional)
+        <input id="parent-note-${index}" data-parent-note="${index}" type="text" value="${escAttr(S.parentNotes[index])}" placeholder="For example, a country not listed" autocomplete="off"></label>
     </div>`).join('');
-    h = progress() + `<div class="card"><h2>Where did your four grandparents grow up?</h2>
-      <p class="hint">Choose up to two origin categories per person; use the additional selection for a mixed background. Select “I don’t know” when needed. Unlisted origins can go in the note field and won’t be assigned a region category.</p>
-      ${EVIDENCE.summary?`<div class="why"><b>Local evidence:</b> ${esc(EVIDENCE.summary)}</div>`:''}
+    h = progress() + `<div class="card"><h2>Tell us what you know</h2>
+      <p class="hint">Pick up to two places for each person. If a family has more than one origin, use the second box. It’s okay to choose “I don’t know.”</p>
+      ${EVIDENCE.summary?`<div class="why"><b>File note:</b> ${esc(EVIDENCE.summary)}</div>`:''}
       <div class="tree">${grandparentEntries}</div>
       <div class="parent-notes">
         <h3>Parents</h3>
-        <p class="small">The summary lists parent and grandparent selections as family-history entries without combining them into percentages. Nationality and ancestry are different; use notes for identity details that don’t fit the origin categories.</p>
+        <p class="small">Add what you know about each parent. These details will be listed with the grandparents’ answers, not turned into percentages.</p>
         <div class="parent-grid">${parentEntries}</div>
       </div>
       <div class="parent-notes">
-        <h3>Optional family context · not used in the origin summary</h3>
-        <p class="small">Language, traditions and observed traits may be meaningful family history, but they do not reliably identify genetic ancestry.</p>
+        <h3>Family story (optional)</h3>
+        <p class="small">Add languages, traditions or traits if you like. These notes won’t change your family list.</p>
         ${CONTEXT_FIELDS.map(field=>`<label for="context-${field.id}">${field.label}
           <textarea id="context-${field.id}" data-context="${field.id}" rows="2" placeholder="${escAttr(field.placeholder)}">${esc(S.contextNotes[field.id])}</textarea></label>`).join('')}
       </div>
-      ${nav(S.grand.every(x=>x[0]>=0))}</div>`;
+      ${nav(S.grand.every(x=>x[0]>=0),true)}</div>`;
   } else {
     h = resultHTML();
   }
@@ -483,9 +481,10 @@ function render(){
 }
 
 function answerCoverage(r){
+  const count = (amount,label)=>`${amount} ${label}${amount===1?'':'s'}`;
   return {
-    t:`${r.knownParents} parent and ${r.knownGrandparents} grandparent entries mapped`,
-    d:'This is an input-coverage count, not a confidence or accuracy score. Unmapped entries are omitted rather than guessed.'
+    t:`${count(r.knownParents,'parent')} · ${count(r.knownGrandparents,'grandparent')}`,
+    d:'This counts people with a place entered. It does not tell us how sure the answer is.'
   };
 }
 function validDNAReportEstimate(estimate){
@@ -499,15 +498,15 @@ function dnaReportPreviewHTML(){
   const incomplete = report.estimates.some(estimate=>
     (estimate.region.trim() || estimate.percent.trim()) && !validDNAReportEstimate(estimate)
   );
-  const provider = report.provider || 'Provider not specified';
+  const provider = report.provider || 'Company not selected';
   const date = report.date ? ` · ${esc(report.date)}` : '';
   return `<div class="dna-report-preview" id="dna-report-preview">
-    <b>Provider-reported results · separate from family-origin summary</b>
+    <b>Your DNA report · kept separate</b>
     ${estimates.length
       ? `<p>${esc(provider)}${date}</p>${estimates.map(estimate=>`<p>${esc(estimate.region.trim())}: ${esc(estimate.percent.trim())}%</p>`).join('')}`
-      : '<p>No complete region estimates entered yet.</p>'}
-    ${incomplete?'<p class="dna-report-error" role="alert">Complete each entered region and a percentage from 0 to 100, or remove that row.</p>':''}
-    <p class="small">Entered by you from your report; not verified, not uploaded, and not combined with the family-origin summary.</p>
+      : '<p>No results added yet.</p>'}
+    ${incomplete?'<p class="dna-report-error" role="alert">Add a place name and a percent from 0 to 100, or remove that line.</p>':''}
+    <p class="small">These are the numbers you copied from your report. We do not check them or mix them with your family list.</p>
   </div>`;
 }
 function dnaReportFormHTML(){
@@ -526,12 +525,12 @@ function dnaReportFormHTML(){
     <button type="button" data-remove-dna="${index}" aria-label="Remove region ${index+1}">Remove</button>
   </div>`).join('');
   return `<details id="dna-report-details" ${report.open?'open':''}>
-    <summary>Enter results from an actual DNA test (optional)</summary>
+    <summary>I have a DNA test report (optional)</summary>
     <div class="dna-report">
-      <p class="small">Copy the region names and percentages exactly as shown in your provider’s ancestry report. This section keeps those results separate from family-history inputs and stays in this browser session.</p>
-      <label for="dna-provider">DNA testing provider
+      <p class="small">Copy the place names and percentages from your report. We keep them separate from your family list. They stay in this browser session.</p>
+      <label for="dna-provider">DNA test company
         <select id="dna-provider" data-dna-provider>
-          <option value="">Choose provider…</option>
+          <option value="">Choose company…</option>
           ${providers.map(provider=>`<option value="${provider.value}" ${report.provider===provider.value?'selected':''}>${provider.label}</option>`).join('')}
         </select></label>
       <label for="dna-report-date">Report date (optional)
@@ -548,7 +547,7 @@ function updateDNAReportPreview(){
 }
 function resultHTML(){
   const r = compute();
-  const head = r.origins.length ? 'Mapped family-origin entries' : 'Not enough mapped family-origin information';
+  const head = r.origins.length ? 'Your family origins' : 'Not enough information yet';
   const coverage = answerCoverage(r);
   const familyEntries = [
     ...[0,1].map(index=>({
@@ -570,7 +569,7 @@ function resultHTML(){
       .map(index=>entry.options[index].l);
     const details = [];
     if(labels.length) details.push(esc(labels.join(' + ')));
-    if(entry.note.trim()) details.push(`Note: ${esc(entry.note.trim())} · not scored`);
+    if(entry.note.trim()) details.push(`Note: ${esc(entry.note.trim())} · not used in the list`);
     return `<p><b>${entry.label}:</b> ${details.join('; ')}</p>`;
   }).join('');
   const contextEntries = CONTEXT_FIELDS
@@ -580,49 +579,41 @@ function resultHTML(){
   const rows = r.origins.map(origin=>`<div class="row">
     <span class="sw" style="background:${REG[origin.key].color}"></span>
     <span class="nm">${REG[origin.key].name}</span>
-    <span class="sub">${REG[origin.key].sub} · Entered for: ${origin.sources.join(', ')}</span>
+    <span class="sub">${REG[origin.key].sub} · Place entered for: ${origin.sources.join(', ')}</span>
   </div>`).join('');
   return `<div class="card">
-    <p class="small">${r.origins.length?'Family-history entries · no percentages calculated':'Family-origin summary unavailable'}</p>
+    <p class="small">${r.origins.length?'Places you entered':'No known places entered'}</p>
     <h2>${head}</h2>
     ${r.origins.length
-      ? `<p class="hint">These are the broad origin categories you selected, with the parent or grandparent entries shown for each. They are not ancestry estimates.</p>
+      ? `<p class="hint">This list shows the places you chose and which family members they belong to. It is not a DNA result.</p>
         <div class="rows">${rows}</div>`
-      : `<div class="callout"><h3>There isn’t enough mapped family-origin information to summarize yet.</h3>
-        <p>Enter at least one specific parent or grandparent origin. “Other” and “I don’t know” are kept as context, not guessed into a region. You can still enter an actual DNA provider report separately below.</p></div>`}
-    ${familyEntries.length?`<div class="parent-context"><h3>Family entries</h3>${familyContext}<p class="small">Selections and notes are shown as entered. Unmapped choices and notes are not assigned to a region category.</p></div>`:''}
-    ${contextEntries?`<div class="parent-context"><h3>Optional family context · not scored</h3>${contextEntries}</div>`:''}
-    <div class="trust"><span class="small">Mapped-entry coverage</span><b>${coverage.t}</b><span>${coverage.d}</span></div>
-    <details><summary>How this was calculated</summary>
-      <p>Each row groups the broad region category selected for one or more parents or grandparents and lists those family entries. No family-line weights, ancestry percentages or DNA probabilities are calculated. Unmapped choices remain visible in the family entries but are not assigned a region category.</p></details>
+      : `<div class="callout"><h3>We need one known place to make this list.</h3>
+        <p>It’s okay if you don’t know yet. Choose “I don’t know” and ask a family member later. You can still add a DNA report below.</p></div>`}
+    ${familyEntries.length?`<div class="parent-context"><h3>Your answers</h3>${familyContext}<p class="small">“Somewhere else” and “I don’t know” stay as you entered them. We don’t guess a place for them.</p></div>`:''}
+    ${contextEntries?`<div class="parent-context"><h3>Family story notes · not used in the list</h3>${contextEntries}</div>`:''}
+    <div class="trust"><span class="small">Known places entered</span><b>${coverage.t}</b><span>${coverage.d}</span></div>
+    <details><summary>How does this list work?</summary>
+      <p>We group the places you chose and show which parent or grandparent they came from. We do not add them up or turn them into DNA percentages. Places that don’t fit a listed group stay in your answers, without a guess.</p></details>
     ${dnaReportFormHTML()}
-    <details><summary>Would a DNA test add another view?</summary>
-      <p>Use the provider’s own report above if you have one. Consumer DNA estimates use many genetic markers and company-specific reference groups; they are not the same as a family tree, and nearby groups can be combined or relabelled when reference panels change. <a href="https://www.23andme.org/en-int/ancestry/ancestry-composition-guide/" target="_blank" rel="noopener">23andMe’s methodology overview</a> explains why a handful of raw-DNA markers cannot reproduce a full ancestry analysis. Written records can establish named relationships and places; DNA is a separate kind of evidence.</p></details>
-    <details><summary>Evidence quality &amp; local data</summary>
-      ${EVIDENCE.summary?`<p><b>Imported evidence:</b> ${esc(EVIDENCE.summary)}</p>`:'<p><b>No local file imported:</b> This summary is based only on mapped parent and grandparent origins entered above.</p>'}
+    <details><summary>What can a DNA test tell me?</summary>
+      <p>A DNA company looks at many small parts of your DNA and compares them with samples from groups of people. It can suggest where some of your DNA may be like those samples, but it cannot name every ancestor or replace family records. Results may change when a company adds new samples. If you have a report, copy it above; Rootline keeps it separate from this list. <a href="https://www.23andme.org/en-int/ancestry/ancestry-composition-guide/" target="_blank" rel="noopener">Read how one company explains its method.</a></p></details>
+    <details><summary>What did my file show?</summary>
+      ${EVIDENCE.summary?`<p><b>File note:</b> ${esc(EVIDENCE.summary)}</p>`:'<p>No file was added. This list uses the places you entered above.</p>'}
       ${EVIDENCE.dna.length?`<p><b>Raw-DNA markers found locally:</b> ${EVIDENCE.dna.map(([rs,genotype])=>esc(rs)+' ('+esc(genotype)+')').join(', ')}</p>
-      <p>These five selected calls are not an ancestry reference panel and are not interpreted as trait or ancestry predictions. They do not affect the family-origin summary.</p>`:''}
-      <p><b>Strongest evidence:</b> four verified grandparent birth places, followed by a documented family tree and multiple independent records.</p>
-      <p><b>Context only:</b> languages, customs, surnames and observed traits may be meaningful to a family, but are not used to assign origins.</p></details>
-    <details><summary>Check it with a DNA or family-history service</summary>
+      <p>These are five DNA markers. They are not enough to give a full ancestry result, and they do not change this list.</p>`:''}
+      <p>Birth, marriage and other family records can help check a story. A birthplace tells where someone was born, but not always where their earlier family lived.</p></details>
+    <details><summary>More ways to learn about your family</summary>
       <p><b>AncestryDNA</b> is particularly useful for building a family tree and finding DNA relatives. <a href="https://www.ancestry.com/dna/" target="_blank" rel="noopener">ancestry.com/dna</a></p>
       <p><b>23andMe</b> provides ancestry estimates and, where permitted, reports on some health and trait variants. Health reporting may be unavailable or limited in Singapore. <a href="https://www.23andme.com/" target="_blank" rel="noopener">23andme.com</a></p>
       <p><b>MyHeritage</b> combines DNA matches with family trees and is commonly used for Asian and European family research. <a href="https://www.myheritage.com/dna" target="_blank" rel="noopener">myheritage.com/dna</a></p>
-      <p>Compare the <i>same known grandparent records</i> across providers, not just the largest percentage. Different reference panels can move neighbouring regions between them.</p></details>
-    <details><summary>Why observed traits aren’t used to infer origins</summary>
-      <p>Physical traits, health traits, surnames, language and customs vary within every population and are shaped by many factors. They can be recorded as personal or family context, but they are not enough to assign a person’s ancestry.</p>
-      <p>The <a href="https://www.internationalgenome.org/1000-genomes-summary" target="_blank" rel="noopener">1000 Genomes Project</a> provides genotype data from 2,504 people across 26 populations, but that is not a large, representative catalogue of observed personal traits. <a href="https://biobank.ndph.ox.ac.uk/showcase/field.cgi?id=1717" target="_blank" rel="noopener">UK Biobank’s skin-colour field</a> describes a self-reported trait in a large cohort; individual-level cohort data is governed. We do not use either dataset to claim a validated ancestry model.</p>
-      <p>The raw-file check lists calls at <a href="https://rest.ensembl.org/variation/human/rs17822931?pops=1;content-type=application/json" target="_blank" rel="noopener">ABCC11</a>, <a href="https://rest.ensembl.org/variation/human/rs671?pops=1;content-type=application/json" target="_blank" rel="noopener">ALDH2</a>, <a href="https://rest.ensembl.org/variation/human/rs4988235?pops=1;content-type=application/json" target="_blank" rel="noopener">LCT</a>, <a href="https://rest.ensembl.org/variation/human/rs3827760?pops=1;content-type=application/json" target="_blank" rel="noopener">EDAR</a> and <a href="https://rest.ensembl.org/variation/human/rs12913832?pops=1;content-type=application/json" target="_blank" rel="noopener">HERC2</a>. Calls are displayed only; no phenotype or ancestry prediction is derived from them.</p></details>
-    <details><summary>Check your family tree with real records</summary>
-      <p>You can research your family without a DNA test. Start with what relatives remember, then verify each generation with records. A long history in one county or region can be meaningful family history, even when it does not identify a precise genetic percentage.</p>
-      <p><b>1. Interview relatives:</b> record names, approximate dates, places lived, languages, migrations and who told you each detail. Ask permission before recording or sharing sensitive information.</p>
-      <p><b>2. Work backward one relationship at a time:</b> look for birth, marriage and death records, census entries, passenger lists, military files, newspapers or religious records available for the relevant place and period.</p>
-      <p><b>3. Keep a citation for every claim:</b> note the archive, collection, record and page or image. Treat public family trees as leads until you check the records they cite; names and family stories can be mistaken.</p>
-      <p><b>4. Track places precisely:</b> distinguish birthplace, residence and a family’s earlier origin. Record town or county where possible, and note uncertainty rather than guessing from appearance or surname.</p>
-      <p><b>FamilySearch</b> offers free historical records and family-tree tools. <a href="https://www.familysearch.org" target="_blank" rel="noopener">familysearch.org</a></p>
-      <p><b>Geni</b> is a collaborative family tree that may help you find relatives’ research; verify its sources independently. <a href="https://www.geni.com" target="_blank" rel="noopener">geni.com</a></p>
-      <p><b>Geneanet</b> offers community trees and record-search resources, particularly for European genealogy. <a href="https://www.geneanet.org" target="_blank" rel="noopener">geneanet.org</a></p>
-      <p>A shared regional DNA result can be interesting, but it does not prove that every ancestor came from that region or that a family never moved. DNA estimates can change as a provider updates its reference data.</p></details>
+      <p>Different companies may give different answers. Compare their reports with what you know about your grandparents, not just the biggest number.</p>
+      <p><b>FamilySearch</b> has free family-tree tools and historical records. <a href="https://www.familysearch.org" target="_blank" rel="noopener">familysearch.org</a></p>
+      <p><b>Geni</b> and <b>Geneanet</b> have shared family trees. Check the records before trusting a family-tree detail. <a href="https://www.geni.com" target="_blank" rel="noopener">geni.com</a> · <a href="https://www.geneanet.org" target="_blank" rel="noopener">geneanet.org</a></p>
+      <p>To start: ask a relative, write down names and places, then look for birth or marriage records. Keep track of where each detail came from.</p></details>
+    <details><summary>Why don’t looks or language tell the whole story?</summary>
+      <p>People from the same place can look different or speak different languages. People from far-apart places can share traits, names or customs. These things can tell part of a family story, but they cannot prove where someone’s ancestors came from.</p>
+      <p>Researchers have studied DNA and personal traits in large projects. For example, the <a href="https://www.internationalgenome.org/1000-genomes-summary" target="_blank" rel="noopener">1000 Genomes Project</a> studied 2,504 people in 26 groups. It is useful for studying DNA, but it is not a complete list of how people look or live. <a href="https://biobank.ndph.ox.ac.uk/showcase/field.cgi?id=1717" target="_blank" rel="noopener">UK Biobank</a> collected information about skin colour from many people, but personal records are not open for anyone to download.</p>
+      <p>Rootline does not use these projects to guess your origins. It only lists the family places you choose.</p></details>
     <div class="actions"><button type="button" class="primary" id="copy">Copy my result</button><button type="button" id="restart">Start over</button></div>
     <p class="small" id="copied" role="status"></p>
   </div>`;
@@ -630,8 +621,8 @@ function resultHTML(){
 function resultText(){
   const r = compute();
   const summary = r.origins.length
-    ? `Mapped family-origin entries:\n${r.origins.map(origin=>`${REG[origin.key].name}: ${origin.sources.join(', ')}`).join('\n')}`
-    : 'Not enough mapped family-origin information to summarize.';
+    ? `Family places you entered:\n${r.origins.map(origin=>`${REG[origin.key].name}: ${origin.sources.join(', ')}`).join('\n')}`
+    : 'You have not entered a family place yet.';
   const context = CONTEXT_FIELDS
     .filter(field=>S.contextNotes[field.id].trim())
     .map(field=>`${field.label}: ${S.contextNotes[field.id].trim()}`)
@@ -640,12 +631,12 @@ function resultText(){
   const incomplete = S.dnaReport.estimates.some(estimate=>
     (estimate.region.trim() || estimate.percent.trim()) && !validDNAReportEstimate(estimate)
   );
-  const contextText = context ? `\n\nFamily context (not scored):\n${context}` : '';
-  if(!estimates.length) return `${summary}${contextText}${incomplete?'\n\nDNA provider report: one or more entries are incomplete and were not copied.':''}`;
-  const provider = S.dnaReport.provider || 'Provider not specified';
+  const contextText = context ? `\n\nFamily story notes (not used in the list):\n${context}` : '';
+  if(!estimates.length) return `${summary}${contextText}${incomplete?'\n\nOne or more DNA report lines are missing a place or percent and were not copied.':''}`;
+  const provider = S.dnaReport.provider || 'Company not selected';
   const date = S.dnaReport.date ? ` (${S.dnaReport.date})` : '';
   const report = estimates.map(estimate=>`${estimate.region.trim()}: ${estimate.percent.trim()}%`).join('\n');
-  return `${summary}${contextText}\n\nSelf-entered DNA provider results — separate, not verified or scored:\n${provider}${date}\n${report}${incomplete?'\nOne or more incomplete entries were not copied.':''}`;
+  return `${summary}${contextText}\n\nDNA report you entered (shown separately, not checked):\n${provider}${date}\n${report}${incomplete?'\nOne or more lines missing a place or percent were not copied.':''}`;
 }
 
 /* ---------- Events ---------- */
@@ -660,7 +651,7 @@ app.addEventListener('click', e=>{
     if(!personId || !proposals){
       EVIDENCE.personId = personId;
       EVIDENCE.proposals = null;
-      EVIDENCE.summary = 'That person has no parent family recorded in this GEDCOM file.';
+      EVIDENCE.summary = 'No parents are listed for this person in the family tree file.';
     }else{
       EVIDENCE.personId = personId;
       EVIDENCE.proposals = proposals;
@@ -739,11 +730,11 @@ app.addEventListener('change', e=>{
         }
         render();
       }catch(error){
-        if(status) status.textContent = 'This file could not be read as GEDCOM or raw-DNA data.';
+        if(status) status.textContent = 'This file could not be read as a family tree or DNA file.';
       }
     };
     reader.onerror = ()=>{
-      if(status) status.textContent = 'This file could not be read locally.';
+      if(status) status.textContent = 'This file could not be read on this device.';
     };
     reader.readAsText(file);
   }
