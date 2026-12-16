@@ -105,7 +105,15 @@ details p{margin-top:8px}
 .parent-notes input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .parent-context{display:flex;flex-direction:column;gap:6px;background:var(--bg);border-radius:10px;padding:14px}
 .parent-context h3{font-weight:700}
+.dna-report{display:flex;flex-direction:column;gap:12px;margin-top:10px}
+.dna-report label{display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:14px}
+.dna-report input,.dna-report select{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 10px}
+.dna-report input:focus-visible,.dna-report select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.dna-entry{display:grid;grid-template-columns:minmax(0,1fr) minmax(110px,.5fr) auto;align-items:end;gap:8px}
+.dna-report-preview{display:flex;flex-direction:column;gap:6px;border-radius:10px;background:var(--bg);padding:12px}
+.dna-report-error{color:#a22;font-weight:700}
 @media (max-width:440px){.tree,.parent-grid{grid-template-columns:1fr}.card{padding:18px}}
+@media (max-width:440px){.dna-entry{grid-template-columns:1fr}.dna-entry button{justify-self:start}}
 @media (prefers-reduced-motion: no-preference){.bar>i,.row .meter>i{transition:width .4s ease}}
 </style>
 </head>
@@ -296,6 +304,7 @@ const S = {
   parents:[[-1,-1],[-1,-1]],
   parentNotes:['',''],
   grandNotes:['','','',''],
+  dnaReport:{provider:'',date:'',estimates:[],open:false},
   lang:new Set(), trad:new Set(), trait:{}
 };
 const EVIDENCE = {type:null, summary:'', dna:[], gedcomPeople:[], gedcomFamilies:[], personId:'', proposals:null};
@@ -536,8 +545,8 @@ function render(){
       <p>Answer ${QCOUNT} short questions about your grandparents, family languages and customs, and inherited traits. Rootline compares your answers with broad world-region categories, including Mongolic, Turkic, Korean, Japanese and Han Chinese roots.</p>
       <div class="notice"><b>This is a heuristic quiz, not an ancestry test.</b> Its scores are not DNA percentages or validated probabilities. Family records are more useful than appearance-based clues. Takes about three minutes.</div>
       <div class="import-panel">
-        <strong>Improve accuracy with a local file</strong>
-        <p class="small">Optional. GEDCOM trees and raw-DNA exports are read only in this browser. Nothing is uploaded.</p>
+        <strong>Review a family-tree or DNA file (optional)</strong>
+        <p class="small">Files are read in this browser and never uploaded. GEDCOM birthplace suggestions need your review. A raw-DNA import only lists five selected trait-associated markers; it does not estimate ancestry or change the quiz score.</p>
         <div class="file-row">
           <label for="evidence-file">Choose file</label>
           <input id="evidence-file" type="file" accept=".ged,.txt,.csv">
@@ -601,6 +610,10 @@ function render(){
     h = resultHTML();
   }
   app.innerHTML = h;
+  const reportDetails = app.querySelector('#dna-report-details');
+  if(reportDetails){
+    reportDetails.addEventListener('toggle',()=>{ S.dnaReport.open = reportDetails.open; });
+  }
   const first = app.querySelector('h1,h2');
   if(first && step>0){ first.setAttribute('tabindex','-1'); first.focus({preventScroll:true}); window.scrollTo(0,0); }
 }
@@ -610,6 +623,64 @@ function answerCoverage(r){
     t:`${r.knownParents} parent and ${r.knownGrandparents} grandparent entries mapped`,
     d:'This describes input coverage only. It does not measure the accuracy of the quiz.'
   };
+}
+function validDNAReportEstimate(estimate){
+  const percent = Number(estimate.percent);
+  return estimate.region.trim() && estimate.percent.trim() &&
+    Number.isFinite(percent) && percent>=0 && percent<=100;
+}
+function dnaReportPreviewHTML(){
+  const report = S.dnaReport;
+  const estimates = report.estimates.filter(validDNAReportEstimate);
+  const incomplete = report.estimates.some(estimate=>
+    (estimate.region.trim() || estimate.percent.trim()) && !validDNAReportEstimate(estimate)
+  );
+  const provider = report.provider || 'Provider not specified';
+  const date = report.date ? ` · ${esc(report.date)}` : '';
+  return `<div class="dna-report-preview" id="dna-report-preview">
+    <b>Provider-reported results · separate from quiz score</b>
+    ${estimates.length
+      ? `<p>${esc(provider)}${date}</p>${estimates.map(estimate=>`<p>${esc(estimate.region.trim())}: ${esc(estimate.percent.trim())}%</p>`).join('')}`
+      : '<p>No complete region estimates entered yet.</p>'}
+    ${incomplete?'<p class="dna-report-error" role="alert">Complete each entered region and a percentage from 0 to 100, or remove that row.</p>':''}
+    <p class="small">Entered by you from your report; not verified, not uploaded, and not combined with Rootline’s quiz points.</p>
+  </div>`;
+}
+function dnaReportFormHTML(){
+  const report = S.dnaReport;
+  const providers = [
+    {value:'AncestryDNA',label:'AncestryDNA'},
+    {value:'23andMe',label:'23andMe'},
+    {value:'MyHeritage',label:'MyHeritage'},
+    {value:'Other',label:'Other'}
+  ];
+  const entries = report.estimates.map((estimate,index)=>`<div class="dna-entry">
+    <label for="dna-region-${index}">Region label from your report
+      <input id="dna-region-${index}" data-dna-region="${index}" type="text" value="${escAttr(estimate.region)}" autocomplete="off"></label>
+    <label for="dna-percent-${index}">Percent shown
+      <input id="dna-percent-${index}" data-dna-percent="${index}" type="number" min="0" max="100" step="any" value="${escAttr(estimate.percent)}" inputmode="decimal"></label>
+    <button type="button" data-remove-dna="${index}" aria-label="Remove region ${index+1}">Remove</button>
+  </div>`).join('');
+  return `<details id="dna-report-details" ${report.open?'open':''}>
+    <summary>Enter results from an actual DNA test (optional)</summary>
+    <div class="dna-report">
+      <p class="small">Copy the region names and percentages exactly as shown in your provider’s ancestry report. This section keeps those results separate from the quiz and stays in this browser session.</p>
+      <label for="dna-provider">DNA testing provider
+        <select id="dna-provider" data-dna-provider>
+          <option value="">Choose provider…</option>
+          ${providers.map(provider=>`<option value="${provider.value}" ${report.provider===provider.value?'selected':''}>${provider.label}</option>`).join('')}
+        </select></label>
+      <label for="dna-report-date">Report date (optional)
+        <input id="dna-report-date" data-dna-date type="date" value="${escAttr(report.date)}"></label>
+      <div class="dna-report-entries">${entries}</div>
+      <button type="button" id="add-dna-estimate">Add a region</button>
+      ${dnaReportPreviewHTML()}
+    </div>
+  </details>`;
+}
+function updateDNAReportPreview(){
+  const preview = app.querySelector('#dna-report-preview');
+  if(preview) preview.outerHTML = dnaReportPreviewHTML();
 }
 function resultHTML(){
   const r = compute();
@@ -670,8 +741,9 @@ function resultHTML(){
     <details><summary>How this was calculated</summary>
       <p>The app combines mapped parent and grandparent regions with heuristic weights for answers about languages, customs and traits. When a parent has at least one mapped region selected, that entry contributes 25 points and their two grandparents contribute 12.5 points each. If no mapped parent region is selected, those grandparents contribute 25 points each. This is a balancing rule, not a genetic inheritance calculation. It normalizes the result to 100 points for display; these are not ancestry percentages or probabilities.</p>
       <p>Unknown or unmapped entries use the same weak answer model. The weights and many regional frequencies are not calibrated against a representative validation sample, so the ranking is exploratory only.</p></details>
+    ${dnaReportFormHTML()}
     <details><summary>Would a DNA test add another view?</summary>
-      <p>A DNA test is optional. It can suggest genetic relatives and compare your DNA with a company’s reference groups, but its regional estimates are not a definitive family tree. Nearby groups may be combined or relabelled as reference panels change. Written records can establish named relationships and places; DNA is a separate kind of evidence.</p></details>
+      <p>A DNA test is optional. It can suggest genetic relatives and compare your DNA with a company’s reference groups, but its regional estimates are not a definitive family tree. Nearby groups may be combined or relabelled as reference panels change. For example, <a href="https://www.23andme.org/en-int/ancestry/ancestry-composition-guide/" target="_blank" rel="noopener">23andMe describes using hundreds of thousands of markers and chromosome segments</a>; a handful of trait-associated markers cannot reproduce that analysis. Written records can establish named relationships and places; DNA is a separate kind of evidence.</p></details>
     <details><summary>Evidence quality &amp; local data</summary>
       ${EVIDENCE.summary?`<p><b>Imported evidence:</b> ${esc(EVIDENCE.summary)}</p>`:'<p><b>No local file imported:</b> The estimate used grandparents, language, customs and visible traits only.</p>'}
       ${EVIDENCE.dna.length?`<p><b>Raw-DNA markers found locally:</b> ${EVIDENCE.dna.map(([rs,genotype])=>esc(rs)+' ('+esc(genotype)+')').join(', ')}</p>
@@ -707,7 +779,16 @@ function resultHTML(){
 function resultText(){
   const r = compute();
   const order = R.map((k,i)=>({k,p:r.points[i]})).filter(x=>x.p>=3).sort((a,b)=>b.p-a.p);
-  return 'My Rootline quiz signals (heuristic points, not ancestry percentages):\n' + order.map(x=>`${REG[x.k].name}: ${x.p} points`).join('\n');
+  const quiz = 'My Rootline quiz signals (heuristic points, not ancestry percentages):\n' + order.map(x=>`${REG[x.k].name}: ${x.p} points`).join('\n');
+  const estimates = S.dnaReport.estimates.filter(validDNAReportEstimate);
+  const incomplete = S.dnaReport.estimates.some(estimate=>
+    (estimate.region.trim() || estimate.percent.trim()) && !validDNAReportEstimate(estimate)
+  );
+  if(!estimates.length) return incomplete ? `${quiz}\n\nDNA provider report: one or more entries are incomplete and were not copied.` : quiz;
+  const provider = S.dnaReport.provider || 'Provider not specified';
+  const date = S.dnaReport.date ? ` (${S.dnaReport.date})` : '';
+  const report = estimates.map(estimate=>`${estimate.region.trim()}: ${estimate.percent.trim()}%`).join('\n');
+  return `${quiz}\n\nSelf-entered DNA provider results — separate, not verified or scored:\n${provider}${date}\n${report}${incomplete?'\nOne or more incomplete entries were not copied.':''}`;
 }
 
 /* ---------- Events ---------- */
@@ -734,10 +815,24 @@ app.addEventListener('click', e=>{
     applyGedcomReview();
     render();
   }
+  else if(id==='add-dna-estimate'){
+    S.dnaReport.estimates.push({region:'',percent:''});
+    S.dnaReport.open = true;
+    render();
+    const regionInputs = app.querySelectorAll('[data-dna-region]');
+    regionInputs[regionInputs.length-1]?.focus();
+  }
+  else if(e.target.closest?.('[data-remove-dna]')){
+    const index = Number(e.target.closest('[data-remove-dna]').dataset.removeDna);
+    S.dnaReport.estimates.splice(index,1);
+    S.dnaReport.open = true;
+    render();
+  }
   else if(id==='restart'){
     S.grand=[[-1,-1],[-1,-1],[-1,-1],[-1,-1]];
     S.parents=[[-1,-1],[-1,-1]];
     S.parentNotes=['','']; S.grandNotes=['','','',''];
+    S.dnaReport={provider:'',date:'',estimates:[],open:false};
     S.lang.clear(); S.trad.clear(); S.trait={};
     EVIDENCE.type=null; EVIDENCE.summary=''; EVIDENCE.dna=[]; EVIDENCE.gedcomPeople=[]; EVIDENCE.gedcomFamilies=[]; EVIDENCE.personId=''; EVIDENCE.proposals=null; go(0);
   } else if(id==='copy'){
@@ -749,7 +844,13 @@ app.addEventListener('click', e=>{
 });
 app.addEventListener('change', e=>{
   const t = e.target;
-  if(t.dataset.parentNote !== undefined){
+  if(t.dataset.dnaProvider !== undefined){
+    S.dnaReport.provider = t.value;
+    updateDNAReportPreview();
+  } else if(t.dataset.dnaDate !== undefined){
+    S.dnaReport.date = t.value;
+    updateDNAReportPreview();
+  } else if(t.dataset.parentNote !== undefined){
     S.parentNotes[+t.dataset.parentNote] = t.value;
   } else if(t.dataset.grandNote !== undefined){
     S.grandNotes[+t.dataset.grandNote] = t.value;
@@ -794,6 +895,16 @@ app.addEventListener('change', e=>{
       if(status) status.textContent = 'This file could not be read locally.';
     };
     reader.readAsText(file);
+  }
+});
+app.addEventListener('input',e=>{
+  const t = e.target;
+  if(t.dataset.dnaRegion !== undefined){
+    S.dnaReport.estimates[+t.dataset.dnaRegion].region = t.value;
+    updateDNAReportPreview();
+  } else if(t.dataset.dnaPercent !== undefined){
+    S.dnaReport.estimates[+t.dataset.dnaPercent].percent = t.value;
+    updateDNAReportPreview();
   }
 });
 render();
