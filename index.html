@@ -98,6 +98,7 @@ details p{margin-top:8px}
 .parent-notes textarea{resize:vertical;min-height:64px}
 .parent-context{display:flex;flex-direction:column;gap:6px;background:var(--bg);border-radius:10px;padding:14px}
 .parent-context h3{font-weight:700}
+.print-only{display:none}
 .dna-report{display:flex;flex-direction:column;gap:12px;margin-top:10px}
 .dna-report label{display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:14px}
 .dna-report input,.dna-report select{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 10px}
@@ -107,6 +108,17 @@ details p{margin-top:8px}
 .dna-report-error{color:#a22;font-weight:700}
 @media (max-width:440px){.tree,.parent-grid{grid-template-columns:1fr}.card{padding:18px}}
 @media (max-width:440px){.dna-entry{grid-template-columns:1fr}.dna-entry button{justify-self:start}}
+@media print{
+  @page{margin:18mm}
+  body{background:#fff;color:#111;font-size:12pt}
+  main{max-width:none;margin:0;padding:0}
+  .brand,.actions,#copied,details{display:none!important}
+  .card{border:0;border-radius:0;padding:0;gap:12px}
+  .parent-context,.callout{background:#fff;border:1px solid #bbb;break-inside:avoid}
+  .row{break-inside:avoid}
+  .small,.hint{color:#333}
+  .print-only{display:block}
+}
 </style>
 </head>
 <body>
@@ -541,9 +553,29 @@ function dnaReportFormHTML(){
     </div>
   </details>`;
 }
+function dnaReportPrintHTML(){
+  const estimates = S.dnaReport.estimates.filter(validDNAReportEstimate);
+  if(!estimates.length) return '';
+  const incomplete = S.dnaReport.estimates.some(estimate=>
+    (estimate.region.trim() || estimate.percent.trim()) && !validDNAReportEstimate(estimate)
+  );
+  const company = S.dnaReport.provider || 'Company not selected';
+  const date = S.dnaReport.date ? ` · ${esc(S.dnaReport.date)}` : '';
+  const rows = estimates.map(estimate=>
+    `<li>${esc(estimate.region.trim())}: ${esc(estimate.percent.trim())}%</li>`
+  ).join('');
+  return `<section class="print-only print-dna-report">
+    <h3>DNA report you entered · separate from family list</h3>
+    <p>${esc(company)}${date}</p>
+    <ul>${rows}</ul>
+    ${incomplete?'<p>Incomplete lines were left out.</p>':''}
+  </section>`;
+}
 function updateDNAReportPreview(){
   const preview = app.querySelector('#dna-report-preview');
   if(preview) preview.outerHTML = dnaReportPreviewHTML();
+  const printReport = app.querySelector('#dna-report-print');
+  if(printReport) printReport.innerHTML = dnaReportPrintHTML();
 }
 function resultHTML(){
   const r = compute();
@@ -614,7 +646,8 @@ function resultHTML(){
       <p>People from the same place can look different or speak different languages. People from far-apart places can share traits, names or customs. These things can tell part of a family story, but they cannot prove where someone’s ancestors came from.</p>
       <p>Researchers have studied DNA and personal traits in large projects. For example, the <a href="https://www.internationalgenome.org/1000-genomes-summary" target="_blank" rel="noopener">1000 Genomes Project</a> studied 2,504 people in 26 groups. It is useful for studying DNA, but it is not a complete list of how people look or live. <a href="https://biobank.ndph.ox.ac.uk/showcase/field.cgi?id=1717" target="_blank" rel="noopener">UK Biobank</a> collected information about skin colour from many people, but personal records are not open for anyone to download.</p>
       <p>Rootline does not use these projects to guess your origins. It only lists the family places you choose.</p></details>
-    <div class="actions"><button type="button" class="primary" id="copy">Copy my result</button><button type="button" id="restart">Start over</button></div>
+    <div id="dna-report-print">${dnaReportPrintHTML()}</div>
+    <div class="actions"><button type="button" class="primary" id="copy">Copy my result</button><button type="button" id="print">Print or save as PDF</button><button type="button" id="restart">Start over</button></div>
     <p class="small" id="copied" role="status"></p>
   </div>`;
 }
@@ -645,6 +678,7 @@ app.addEventListener('click', e=>{
   const id = e.target.id;
   if(id==='next') go(step+1);
   else if(id==='back') go(step-1);
+  else if(id==='print') window.print();
   else if(id==='preview-gedcom'){
     const personId = document.getElementById('gedcom-person')?.value || '';
     const proposals = proposedGrandparents(personId);
